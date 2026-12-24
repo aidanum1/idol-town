@@ -34,6 +34,7 @@ test('oyuncu saatiyle hile yapılamaz', async () => {
   await B(d, [{ a: { type: 'house', u, i: 0 }, t: at() + 1e12 }]); s = (await d.call({ type: 'load' })).state; assert.ok(s.lots[0].at <= at() && s.lots[0].bank < 30);
   await B(d, [{ a: { type: 'gameStart', g: 'catch' }, t: at() - 29e3 }]); assert.match((await B(d, [{ a: { type: 'gameEnd', score: 1 }, t: at() + 1e6 }])).fail, /geçerli/);
 });
+test('eski sürümün işlemi kaydı değiştirmeden yenileme uyarısı alır', async () => { const d = await player('Eski_1'), q = async () => (await S.pg.query('select ver, state from players where id=$1', [d.id])).rows[0], x = await q(), r = await d.call({ type: 'act', a: { type: 'buyEgg', t: 'caylak' } }); assert.equal(r.code, 400); assert.match(r.error, /sayfayı yenile/); assert.deepEqual(await q(), x); assert.equal((await d.call({ type: 'load' })).code, 200); });
 // Kick
 const link = async (p) => { const { url } = await p.call({ type: 'kickLink' }), r = await fetch(url, { redirect: 'manual' }), q = new URL(r.headers.get('location')).searchParams; return { type: 'kickFinish', code: q.get('code'), state: q.get('state') }; };
 const kid = async (p) => Number((await S.pg.query('select kick_id from kick_links where player=$1', [p.id])).rows[0]?.kick_id);

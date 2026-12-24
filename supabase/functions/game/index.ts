@@ -39,7 +39,8 @@ const R: Record<string, (id: string, b: any) => Promise<any>> = {
     return R.load(id, b);
   },
   load: (id) => change(id, (s, now) => ({ state: act(s, { type: 'sync' }, now).state })),
-  act: (id, b) => change(id, (s, now) => { const r = act(s, b.a, now); return { state: r.state, out: { events: r.events } }; }),
+  // Toplu gönderimden önceki sürüm: açık kalan eski sayfalar yenilensin.
+  act: async () => no('Oyun güncellendi. Devam etmek için sayfayı yenile.', 'old'),
   // Birden çok eylemi tek istekte işler. Hata çıkarsa o ana kadarkiler kaydedilir, kalanı atlanır.
   batch(id, b) {
     if (typeof b.id !== 'string' || !b.id || b.id.length > 40 || !Array.isArray(b.list) || !b.list.length || b.list.length > 50) no('İşlem bulunamadı.');
