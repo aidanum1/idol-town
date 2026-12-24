@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { act, newState, takeIdol, giveIdol, setInfo, slots, GameError } from '../js/engine.js';
+import { act, newState, takeIdol, giveIdol, setInfo, slots, question, GameError } from '../js/engine.js';
 import { IDOLS, GROUP, GROUPS, IDOL_KEYS, EGGS } from '../js/data.js';
 
 const T = 1.8e12;
@@ -29,6 +29,7 @@ test('yuva sınırı ve garanti çalışır', () => {
 test('fandom yumurtası seçilen gruptan çıkar', () => {
   let s = rich(); s.st.hatched = 9;
   for (let i = 0; i < 25; i++) { s = go(s, { type: 'buyEgg', t: 'fandom', g: 'aespa' }); const u = s.eggs.at(-1).u; s = go(s, { type: 'incubate', u }); s = go(s, { type: 'hatch', u }, T + EGGS.fandom.time); assert.equal(IDOLS[s.idols.at(-1).k].group, 'aespa'); }
+  for (const m of GROUP.aespa.members) s.disc[m.key] = 1; // ödül testi şansa bağlı olmasın
   assert.equal(setInfo(s, 'aespa').have, 4);
   const r = go(s, { type: 'claimSet', g: 'aespa' }); assert.ok(r.stars > s.stars); assert.throws(() => go(r, { type: 'claimSet', g: 'aespa' }), GameError);
 });
@@ -60,3 +61,11 @@ test('hatalı ve kötü niyetli girdiler durumu bozmaz', () => {
 test('quiz tek doğru cevap içerir', () => {
   for (let n = 0; n < 300; n++) { const q = go(newState(T), { type: 'quizNext' }).quiz.cur; if (q.kind === 'group') { const nm = IDOLS[q.k].name; assert.equal(q.opts.filter((g) => GROUP[g].members.some((m) => m.name === nm)).length, 1); } else assert.equal(q.opts.filter((k) => IDOLS[k].group !== q.g).length, 1); }
 });
+test('quiz her idol için, iki üyeli gruplarda da soru üretir', () => {
+  IDOL_KEYS.forEach((k, i) => { for (const half of [0.1, 0.9]) { let n = 0, x = i * 7 + 1; const rnd = () => { n++; if (n > 5000) throw new Error('sonsuz döngü: ' + k); if (n === 1) return (i + 0.5) / IDOL_KEYS.length; if (n === 2) return half; return (x = (x * 16807) % 2147483647) / 2147483647; }; const q = question(newState(T), rnd); assert.equal(new Set(q.opts).size, 4, k); assert.ok(q.ans >= 0); } });
+});
+test('tamamlanmış grubun fandom yumurtası ilk açılışta takılmaz', () => {
+  let s = rich(); for (const m of GROUP.tvxq.members) give(s, m.key); s = go(s, { type: 'buyEgg', t: 'fandom', g: 'tvxq' }); const u = s.eggs.at(-1).u; s = go(s, { type: 'incubate', u });
+  let n = 0; s = act(s, { type: 'hatch', u }, T + EGGS.fandom.time, () => { if (++n > 5000) throw new Error('sonsuz döngü'); return Math.random(); }).state; assert.equal(IDOLS[s.idols.at(-1).k].group, 'tvxq');
+});
+test('LNGSHOT dört üyesiyle oyunda', () => assert.deepEqual(GROUP.lngshot.members.map((m) => m.name), ['Ohyul', 'Ryul', 'Woojin', 'Louis']));

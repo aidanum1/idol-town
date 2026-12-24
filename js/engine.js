@@ -105,9 +105,9 @@ function roll(odds, rnd) {
   for (let i = 0; i < odds.length; i++) if ((x -= odds[i]) < 0) return i;
   return 0;
 }
-function question(s, rnd) {
+export function question(s, rnd) {
   const m = IDOLS[pick(IDOL_KEYS, rnd)];
-  if (rnd() < 0.5) {
+  if (rnd() < 0.5 || GROUP[m.group].members.length < 3) { // iki üyeli grupta "hangisi üye değil" için şık yetmez
     const others = GROUPS.filter((g) => g.id !== m.group && !g.members.some((x) => x.name === m.name));
     const opts = [m.group];
     while (opts.length < 4) { const g = pick(others, rnd).id; if (!opts.includes(g)) opts.push(g); }
@@ -200,7 +200,7 @@ const A = {
     s.pity = r >= 2 ? 0 : s.pity + 1;
     // İlk iki yumurta farklı idol versin; keyif kaçmasın.
     let k = pick(poolOf(e), rnd);
-    if (s.st.hatched < 3) while (s.disc[k]) k = pick(poolOf(e), rnd);
+    if (s.st.hatched < 3 && poolOf(e).some((x) => !s.disc[x])) while (s.disc[k]) k = pick(poolOf(e), rnd);
     s.eggs = s.eggs.filter((x) => x !== e);
     const idol = giveIdol(s, { k, r }, now);
     s.st.hatched++; quest(s, 'hatch'); addXp(s, 15 * (r + 1) + (idol.isNew ? 10 : 0), ev);

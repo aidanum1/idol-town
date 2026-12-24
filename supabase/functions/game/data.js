@@ -84,6 +84,7 @@ export const GROUPS = [
   G('adp', 'ALLDAY PROJECT', 5, '#6a9a3f', 'Annie:ak Tarzzan:qd Bailey:by Woochan:mk Youngseo:bl'),
   G('cortis', 'CORTIS', 5, '#3f9ec0', 'Martin:qb James:tk Juhoon:nk Seonghyeon:mb Keonho:od'),
   G('qwer', 'QWER', 5, '#e07fb0', 'Chodan:ck Magenta:br Hina:eu Siyeon:ab'),
+  G('lngshot', 'LNGSHOT', 5, '#3b6fd4', 'Ohyul:nd Ryul:ok Woojin:mk Louis:qb'),
 ];
 
 export const IDOLS = Object.fromEntries(GROUPS.flatMap((g) => g.members.map((m) => [m.key, m])));
