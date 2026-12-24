@@ -12,7 +12,7 @@ export function beep(f = 660, t = 0, d = 0.12, type = 'triangle', v = 0.12) {
 }
 export const jingle = (ns) => ns.forEach((n, i) => beep(n, i * 0.09, 0.2));
 
-const COL = ['#ff5a4e', '#ffd53d', '#35d0a5', '#8ecbf2'], KEYS = ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], LBL = 'DFJK';
+const COL = ['#ff5a4e', '#ffd53d', '#35d0a5', '#8ecbf2'], KEYS = ['KeyQ', 'KeyW', 'KeyE', 'KeyR'], LBL = 'QWER';
 const SCALE = [262, 294, 330, 392, 440, 523, 587, 659];
 const BEAT = 0.5, LEAD = 2.6, LEN = 26.5;
 
