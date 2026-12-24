@@ -1,7 +1,7 @@
 import { GROUPS, GROUP, IDOLS, RAR, EGGS, BUILD, TOURS, QUESTS, ACHS, DAILY } from './data.js';
 import * as E from './engine.js';
 import { idolSVG, eggSVG, buildingSVG, icon } from './art.js';
-import { game, now, online, boot, startGuest, signUp, signIn, signOut, createPlayer, deleteAccount, doAct, social } from './backend.js';
+import { game, now, online, boot, startGuest, signUp, signIn, signOut, createPlayer, deleteAccount, doAct, social, hooks } from './backend.js';
 import { sound, beep, jingle, playConcert } from './concert.js';
 import { webgl, Town, Viewer } from './scene3d.js';
 import { play } from './play.js';
@@ -247,7 +247,7 @@ const H = {
   bye: (d) => { const i = S().idols.find((x) => x.u === +d.u); sure('Uğurlamak istiyor musun?', `${esc(IDOLS[i.k].name)} kartı koleksiyonundan ayrılır, geri alınamaz. Karşılığında biraz ışık alırsın. Grup kaydın silinmez.`, 'Uğurla', () => run({ type: 'farewell', u: i.u })); },
   concert: async () => { await run({ type: 'concertStart' }); const r = await playConcert(); if (r) await run({ type: 'concertEnd', acc: r.acc }); paint(); },
   quiz: async () => { if (!S().quiz.cur) await run({ type: 'quizNext' }); quizDlg(); },
-  ans: async (d) => { const bs = document.querySelectorAll('.quizopts .btn'); bs.forEach((b) => { b.disabled = true; }); const ev = await run({ type: 'quizAnswer', n: +d.n }), x = ev.find((y) => y.e === 'quiz'); if (!x || !bs[0].isConnected) return; bs[x.q.ans].classList.add('right'); if (!x.ok) bs[x.n].classList.add('wrong'); jingle(x.ok ? [659, 988] : [220, 165]); $('#res').innerHTML = `<div class="stack"><p><b>${x.ok ? 'Doğru! +120 ışık' : 'Olmadı, doğru cevap yeşil olan.'}</b></p>${S().quiz.left ? '<button class="btn" data-a="quiz">Sıradaki soru</button>' : '<button class="btn w" data-a="close">Bugünlük bitti</button>'}</div>`; },
+  ans: async (d) => { const bs = document.querySelectorAll('.quizopts .btn'); bs.forEach((b) => { b.disabled = true; }); const ev = await run({ type: 'quizAnswer', n: +d.n, next: true }), x = ev.find((y) => y.e === 'quiz'); if (!x || !bs[0].isConnected) return; bs[x.q.ans].classList.add('right'); if (!x.ok) bs[x.n].classList.add('wrong'); jingle(x.ok ? [659, 988] : [220, 165]); $('#res').innerHTML = `<div class="stack"><p><b>${x.ok ? 'Doğru! +120 ışık' : 'Olmadı, doğru cevap yeşil olan.'}</b></p>${S().quiz.cur ? '<button class="btn" data-a="quiz">Sıradaki soru</button>' : '<button class="btn w" data-a="close">Bugünlük bitti</button>'}</div>`; },
   tourdlg: () => pickDlg('Turne', 3, async (c) => { await run({ type: 'tourStart', t: c.t, ids: [...c.sel] }); close(); }, (c) => `<div class="tabs">${TOURS.map((t, i) => `<button data-a="tourt" data-i="${i}" aria-pressed="${c.t === i}">${t.n} (${dur(t.time)})</button>`).join('')}</div><br>`, 'Turneye gönder'),
   tourt: (d) => { picker.sc.t = +d.i; paint(); }, studiodlg: () => pickDlg('Ortak Proje', 2, async (c) => { await run({ type: 'studioStart', a: c.sel[0], b: c.sel[1] }); close(); }, () => '', 'Projeyi başlat'),
   pick: (d) => { const u = +d.u, x = picker.sel.indexOf(u); if (x >= 0) picker.sel.splice(x, 1); else { if (picker.sel.length >= picker.n) picker.sel.shift(); picker.sel.push(u); } paint(); }, pickgo: () => picker.go(),
@@ -267,6 +267,7 @@ const H = {
 const P = play({ S, now, pic, cost, loot, esc, nf, left, run, open, openOnce, paint, social, game, sub, needAcc, pickDlg, rewardDlg, confetti, sure, toast });
 Object.assign(H, P.H);
 let kickBack = new URLSearchParams(location.search); if (kickBack.has('state')) history.replaceState(null, '', location.pathname); else kickBack = null;
+hooks.paint = paint; hooks.fail = fail;
 const locks = new Set();
 document.addEventListener('click', async (e) => {
   if (e.target.id === 'modal') return close(); const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const d = { ...b.dataset }, k = JSON.stringify(d);

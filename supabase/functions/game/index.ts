@@ -1,11 +1,11 @@
 // Idol Town sunucusu: kuralları tarayıcıyla aynı motorla çalıştırır, sonucu veritabanına yazar.
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
-import { act, newState, takeIdol, giveIdol, countTrade, summary, levelOf, dayOf, question, streamGift, GameError } from './engine.js';
+import { act, newState, takeIdol, giveIdol, countTrade, summary, levelOf, dayOf, question, streamGift, INSTANT, GameError } from './engine.js';
 import { IDOLS, GROUP } from './data.js';
 import * as kick from './kick.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
-const H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Content-Type': 'application/json' };
+const H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Access-Control-Max-Age': '86400', 'Content-Type': 'application/json' };
 const NAME = /^[A-Za-z0-9_ÇĞİÖŞÜçğıöşü]{3,16}$/;
 const no = (m: string, code?: string): never => { const e = new GameError(m) as Error & { code?: string }; e.code = code; throw e; };
 const uuid = (x: unknown) => (typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x) ? x : no('İşlem bulunamadı.')) as string;
@@ -17,10 +17,10 @@ const byName = async (name: unknown) => {
   return ok(await db.from('players').select('id,name,state,likes').eq('name_key', (name as string).toLowerCase()).maybeSingle()) ?? no('Oyuncu bulunamadı.');
 };
 // Durumu okur, değiştirir, sürüm çakışırsa baştan dener.
-async function change(id: string, fn: (s: any, now: number) => any | Promise<any>) {
+async function change(id: string, fn: (s: any, now: number, last: number) => any | Promise<any>) {
   for (let i = 0; i < 5; i++) {
-    const p = ok(await db.from('players').select('name,state,ver').eq('id', id).maybeSingle()) ?? no('Önce oyuncu adını seç.', 'noname');
-    const now = Date.now(), r = await fn(p.state, now), s = r.state, m = summary(s);
+    const p = ok(await db.from('players').select('name,state,ver,updated_at').eq('id', id).maybeSingle()) ?? no('Önce oyuncu adını seç.', 'noname');
+    const now = Date.now(), r = await fn(p.state, now, new Date(p.updated_at).getTime()), s = r.state, m = summary(s);
     const { data, error } = await db.rpc('game_commit', { p_id: id, p_ver: p.ver, p_state: s, p_level: m.level, p_cards: m.cards, p_sets: m.sets, p_op: r.op ?? null });
     if (error) { const k = Object.keys(CODES).find((c) => error.message.includes(c)); if (k) no(CODES[k]); throw error; }
     if (data) return { ...r.out, state: s, name: p.name, id };
@@ -40,6 +40,21 @@ const R: Record<string, (id: string, b: any) => Promise<any>> = {
   },
   load: (id) => change(id, (s, now) => ({ state: act(s, { type: 'sync' }, now).state })),
   act: (id, b) => change(id, (s, now) => { const r = act(s, b.a, now); return { state: r.state, out: { events: r.events } }; }),
+  // Birden çok eylemi tek istekte işler. Hata çıkarsa o ana kadarkiler kaydedilir, kalanı atlanır.
+  batch(id, b) {
+    if (typeof b.id !== 'string' || !b.id || b.id.length > 40 || !Array.isArray(b.list) || !b.list.length || b.list.length > 50) no('İşlem bulunamadı.');
+    return change(id, (s0, now, last) => {
+      if (s0.b?.includes(b.id)) return { state: s0, out: { dup: true, events: [] } }; // yeniden gönderilen paket
+      // Oyuncunun saati yalnızca son kayıttan sonrası ve en çok 30 saniye öncesi için kabul edilir;
+      // sonucu sunucuda belirlenen eylemler hep sunucu saatiyle işlenir.
+      let s = s0, t = Math.min(now, Math.max(last, now - 30e3)), done = 0, fail: string | undefined; const events: any[] = [];
+      for (const x of b.list) {
+        const quick = INSTANT.has(x?.a?.type); t = quick ? Math.min(now, Math.max(t, Number(x.t) || now)) : now;
+        try { const r = act(s, x?.a, t); s = r.state; done++; if (!quick) events.push(...r.events); } catch (e) { if (!(e instanceof GameError)) throw e; fail = e.message; break; }
+      }
+      return { state: { ...s, b: [...(s.b ?? []).slice(-4), b.id] }, out: { events, done, fail } };
+    });
+  },
   async trades(id) {
     const q = 'id,give,want_k,want_r,status,got,to_player,owner_p:players!trades_owner_fkey(name),to_p:players!trades_to_player_fkey(name)';
     const [open, mine] = await Promise.all([
@@ -178,7 +193,7 @@ Deno.serve(async (req) => {
     const jwt = req.headers.get('Authorization')?.replace(/^Bearer /, '') ?? '';
     const { data: { user } } = await db.auth.getUser(jwt);
     if (!user) return send({ error: 'Oturumun kapanmış. Yeniden giriş yap.', code: 'auth' }, 401);
-    const raw = await req.text(); if (raw.length > 4000) return send({ error: 'İstek çok büyük.' }, 413);
+    const raw = await req.text(); if (raw.length > 8000) return send({ error: 'İstek çok büyük.' }, 413);
     const b = JSON.parse(raw); if (!b || !Object.hasOwn(R, b.type)) return send({ error: 'Bilinmeyen işlem.' }, 400);
     return send(await R[b.type](user.id, b));
   } catch (e) {

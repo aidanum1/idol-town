@@ -15,7 +15,7 @@ export function play(c) {
 
   function games() {
     const s = S(), m = s.mini, t = now(), mul = E.gameMul(t), sg = E.starGroup(t);
-    const box = (n, d, g, btn, a, off) => `<div class="box eggbox"><h3>${n}</h3><p class="mut">${d}</p>${g ? `<p><b class="num">${m.left[g]}/${GAMES[g]}</b> hak</p>` : ''}<button class="btn block" data-a="${a}" ${off ? 'disabled' : ''}>${off || btn}</button></div>`;
+    const box = (n, d, g, btn, a, off) => `<div class="box eggbox"><h3>${n}</h3><p class="mut">${d}</p>${g ? `<p><b class="num">${m.left[g] + (g === 'shadow' && m.shadow ? 1 : 0)}/${GAMES[g]}</b> hak</p>` : ''}<button class="btn block" data-a="${a}" ${off ? 'disabled' : ''}>${off || btn}</button></div>`;
     const out = (g) => (m.left[g] ? '' : 'Yarın yenilenir');
     return `<p class="box note">${mul > 1 ? `<b>Şu an mini oyun ödülleri ${mul} kat!</b> ` : ''}Işık Saati her akşam 20.00-22.00 arasında mini oyun ödüllerini artırır.</p><br><div class="grid big">`
       + box('Şans Çarkı', 'Günde bir kez bedava çevir. Kristal Yumurta bile çıkabilir.', '', 'Çarkı çevir', 'wheel', m.wheel ? '' : 'Yarın yine gel')
@@ -94,9 +94,9 @@ export function play(c) {
     async catch() { await run({ type: 'gameStart', g: 'catch' }); const r = await playCatch(); await finish('catch', r, r && `${r.pts} puan topladın.`); },
     async shadow() { if (!S().mini.shadow) await run({ type: 'shadowNext' }); shadowDlg(); },
     async shans(d) {
-      const bs = document.querySelectorAll('.quizopts .btn'); bs.forEach((b) => { b.disabled = true; }); const x = (await run({ type: 'shadowAnswer', n: +d.n })).find((y) => y.e === 'shadow'); if (!x || !bs[0].isConnected) return;
+      const bs = document.querySelectorAll('.quizopts .btn'); bs.forEach((b) => { b.disabled = true; }); const x = (await run({ type: 'shadowAnswer', n: +d.n, next: true })).find((y) => y.e === 'shadow'); if (!x || !bs[0].isConnected) return;
       bs[x.opts.indexOf(x.k)].classList.add('right'); if (!x.ok) bs[x.n].classList.add('wrong'); document.querySelector('.shade').classList.remove('shade'); jingle(x.ok ? [659, 988] : [220, 165]);
-      document.querySelector('#res').innerHTML = `<div class="stack"><p><b>${x.ok ? `Doğru! +${nf(x.r.coins)} ışık` : `Bu ${esc(IDOLS[x.k].name)} idi.`}</b></p>${S().mini.left.shadow ? '<button class="btn" data-a="shadow">Sıradaki gölge</button>' : '<button class="btn w" data-a="close">Bugünlük bitti</button>'}</div>`;
+      document.querySelector('#res').innerHTML = `<div class="stack"><p><b>${x.ok ? `Doğru! +${nf(x.r.coins)} ışık` : `Bu ${esc(IDOLS[x.k].name)} idi.`}</b></p>${S().mini.shadow ? '<button class="btn" data-a="shadow">Sıradaki gölge</button>' : '<button class="btn w" data-a="close">Bugünlük bitti</button>'}</div>`;
     },
     duel() { if (S().mini.duel) return duelDlg(); c.pickDlg('Düello kadrosu', 3, async (p) => { await run({ type: 'duelStart', ids: [...p.sel] }); duelDlg(); }, () => '', 'Sahneye çık', true); },
     duelnext: () => duelDlg(),
@@ -113,7 +113,7 @@ export function play(c) {
     H, views: { games, fest, live: liveView },
     alert: () => { const s = S(); return !!s.mini?.wheel || FEST_STEPS.some((x, n) => s.fest && s.fest.p >= x.p && !s.fest.c[n]); },
     choose(k, v) { if (k === 'vx' || k === 'vy') { vote[k[1]] = v; return true; } if (k === 'vg') { goal = +v; return true; } return false; },
-    tick() { if (live && !document.hidden && game.mode === 'cloud' && now() - liveAt > (live.mine?.on_air ? 6e3 : 20e3)) loadLive(); },
+    tick() { if (live && !document.hidden && game.mode === 'cloud' && now() - liveAt > (live.mine?.on_air ? 8e3 : 30e3)) loadLive(); },
     async back(q) { // Kick izin sayfasından dönüş
       if (q.get('error') || !q.get('code')) return c.toast('Kick bağlantısı iptal edildi.');
       const o = await social({ type: 'kickFinish', code: q.get('code'), state: q.get('state') }); live = null; c.toast(`Kick hesabın bağlandı: ${o.link}`);

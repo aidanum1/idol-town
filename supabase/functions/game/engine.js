@@ -311,6 +311,7 @@ const A = {
     const ok = a.n === q.ans; s.quiz.cur = null;
     if (ok) { gain(s, { coins: 120 }); s.st.quiz++; fest(s, 2); quest(s, 'quiz'); addXp(s, 4, ev); }
     ev.push({ e: 'quiz', ok, q, n: a.n });
+    if (a.next && s.quiz.left > 0) A.quizNext(s, a, now, rnd); // sıradaki soru aynı istekle gelsin
   },
   login(s, a, now, rnd, ev) {
     const d = dayOf(now);
@@ -367,6 +368,7 @@ const A = {
     const q = s.mini.shadow ?? no('Soru bulunamadı.'), ok = q.opts[a.n] === q.k, r = { coins: ok ? 180 * gameMul(now) : 0 };
     s.mini.shadow = null; if (ok) { gain(s, r); fest(s, 3); }
     played(s, ev, ok ? 5 : 1); ev.push({ e: 'shadow', ok, k: q.k, opts: q.opts, n: a.n, r });
+    if (a.next && s.mini.left.shadow > 0) A.shadowNext(s, a, now, rnd);
   },
   duelStart(s, a, now, rnd) {
     if (s.mini.duel) no('Önce devam eden düelloyu bitir.');

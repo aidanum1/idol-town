@@ -4,7 +4,10 @@ import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 export const online = !!(SUPABASE_URL && SUPABASE_KEY);
 const LS = 'it.guest';
-let sb, offset = 0, queue = Promise.resolve(), waiting = 0;
+let sb, offset = 0, queue = Promise.resolve(), pend = [], timer = 0, tok = null;
+const WAIT = 10e3; // sonucu belli işlemler en çok bu kadar bekletilip tek istekte gönderilir
+/** Arka planda gelen durum ve hatalar için: main.js doldurur. */
+export const hooks = { paint() {}, fail() {} };
 export const game = { mode: null, name: '', state: null, id: null };
 export const now = () => Date.now() + offset;
 
@@ -20,17 +23,20 @@ const trAuth = (e) => {
   return 'Bağlantı kurulamadı. Biraz sonra tekrar dene.';
 };
 
+async function token() {
+  if (!tok || tok.end < Date.now() + 60e3) { const { data: { session } } = await (await client()).auth.getSession(); tok = session && { t: session.access_token, end: (session.expires_at ?? 0) * 1000 }; }
+  if (!tok) throw new GameError('Oturumun kapanmış. Yeniden giriş yap.');
+  return tok.t;
+}
 export async function call(body) {
-  const c = await client();
-  const { data: { session } } = await c.auth.getSession();
-  if (!session) throw new GameError('Oturumun kapanmış. Yeniden giriş yap.');
-  let res, out;
+  const t = await token(); let res, out;
   try {
-    res = await fetch(`${SUPABASE_URL}/functions/v1/game`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(body) });
+    // keepalive: sekme kapanırken de istek tamamlansın
+    res = await fetch(`${SUPABASE_URL}/functions/v1/game`, { method: 'POST', keepalive: body.type === 'batch', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${t}` }, body: JSON.stringify(body) });
     out = await res.json();
-  } catch { throw new GameError('Sunucuya ulaşılamadı. Bağlantını kontrol et.'); }
+  } catch { const e = new GameError('Sunucuya ulaşılamadı. Bağlantını kontrol et.'); e.net = true; throw e; }
   if (out.now) offset = out.now - Date.now();
-  if (!res.ok) { const e = new GameError(out.error || 'Beklenmeyen bir hata oldu.'); e.code = out.code; throw e; }
+  if (!res.ok) { if (res.status === 401) tok = null; const e = new GameError(out.error || 'Beklenmeyen bir hata oldu.'); e.code = out.code; throw e; }
   return out;
 }
 const adopt = (o) => { game.state = o.state; if (o.name) game.name = o.name; if (o.id) game.id = o.id; };
@@ -66,38 +72,51 @@ export async function signIn(email, password) {
   if (error) throw new GameError(trAuth(error));
   adopt(await call({ type: 'load' })); game.mode = 'cloud';
 }
-export async function signOut() { await (await client()).auth.signOut({ scope: 'local' }); location.reload(); }
-export async function deleteAccount() { await call({ type: 'deleteAccount' }); await signOut(); }
+export async function signOut() { await flush(); await (await client()).auth.signOut({ scope: 'local' }); location.reload(); }
+export async function deleteAccount() { await flush(); await call({ type: 'deleteAccount' }); await signOut(); }
+
+/** Sunucudaki durumu alır, henüz gönderilmemiş işlemleri üstüne yeniden uygular. */
+function rebase(o) {
+  adopt(o);
+  for (const p of pend) if (!p.res) try { game.state = act(game.state, p.a, p.t).state; } catch { /* sunucu bildirir */ }
+}
+async function sendAll() {
+  clearTimeout(timer); timer = 0;
+  while (pend.length) {
+    const cut = pend.findIndex((p) => p.res), list = pend.splice(0, Math.min(50, cut < 0 ? pend.length : cut + 1)), last = list.at(-1), id = crypto.randomUUID();
+    let o, err;
+    for (const ms of [0, 1500, 4000]) {
+      if (ms) await new Promise((r) => setTimeout(r, ms));
+      try { o = await call({ type: 'batch', id, list: list.map(({ a, t }) => ({ a, t })) }); err = null; break; } catch (e) { err = e; if (!e.net) break; }
+    }
+    if (o) { rebase(o); if (o.fail) err = new GameError(o.fail); else if (o.dup && last.res) err = new GameError('Bağlantı bir an koptu ama işlemin kaydedildi.'); }
+    else try { rebase(await call({ type: 'load' })); } catch { /* bağlantı yok */ }
+    hooks.paint();
+    if (last.res) err ? last.rej(err) : last.res(o.events); else if (err) hooks.fail(err);
+  }
+}
+/** Bekleyen işlemleri hemen gönderir. */
+export const flush = () => { const job = queue.then(sendAll); queue = job.catch(() => {}); return job; };
+globalThis.document?.addEventListener('visibilitychange', () => { if (document.hidden && pend.length) flush(); });
 
 /** Bir oyun eylemi uygular. Olayları döndürür, hata olursa GameError fırlatır. */
 export async function doAct(a, onChange) {
-  if (game.mode === 'guest') {
-    const r = act(game.state, a, now());
-    game.state = r.state; saveGuest(); onChange(); return r.events;
-  }
-  let instant = false, early = [];
+  const t = now();
+  if (game.mode === 'guest') { const r = act(game.state, a, t); game.state = r.state; saveGuest(); onChange(); return r.events; }
   if (INSTANT.has(a.type)) {
-    const r = act(game.state, a, now()); // kural hatası varsa sunucuya hiç gitme
-    game.state = r.state; early = r.events; instant = true; onChange();
+    const r = act(game.state, a, t); // kural hatası varsa sunucuya hiç gitme
+    game.state = r.state; pend.push({ a, t }); onChange();
+    if (pend.length >= 40) flush(); else timer ||= setTimeout(flush, WAIT);
+    return r.events;
   }
-  waiting++;
-  const job = queue.then(() => call({ type: 'act', a }));
-  queue = job.catch(() => {});
-  try {
-    const o = await job; waiting--;
-    if (!waiting) { adopt(o); onChange(); }
-    return instant ? early : o.events;
-  } catch (e) {
-    waiting--;
-    if (!waiting) { try { adopt(await call({ type: 'load' })); onChange(); } catch { /* bağlantı yok */ } }
-    throw e;
-  }
+  return new Promise((res, rej) => { pend.push({ a, t, res, rej }); flush(); });
 }
 /** Takas, arkadaş ve sıralama gibi sunucu işlemleri. */
 export async function social(body, onChange) {
+  if (pend.length) flush();
   const job = queue.then(() => call(body));
   queue = job.catch(() => {});
   const o = await job;
-  if (o.state) { adopt(o); onChange?.(); }
+  if (o.state) { rebase(o); onChange?.(); }
   return o;
 }
