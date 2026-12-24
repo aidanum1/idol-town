@@ -1,0 +1,7 @@
+.claude/
+.agents/
+skills-lock.json
+supabase/.temp/
+supabase/.branches/
+.env*
+node_modules/

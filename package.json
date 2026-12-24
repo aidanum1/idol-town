@@ -1,0 +1,16 @@
+{
+  "name": "idol-town",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "local": "node dev/server.mjs",
+    "start": "python -m http.server 4173",
+    "test": "node --test tests/engine.test.mjs tests/looks.test.mjs tests/server.test.mjs",
+    "sync": "node dev/sync.mjs",
+    "deploy:server": "node dev/sync.mjs && supabase functions deploy game --use-api"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "esbuild": "^0.28.2"
+  }
+}

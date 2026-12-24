@@ -1,0 +1,20 @@
+project_id = "idol-town"
+[auth]
+enabled = true
+site_url = "https://aidanum1.github.io/idol-town/"
+additional_redirect_urls = []
+minimum_password_length = 8
+enable_signup = true
+enable_anonymous_sign_ins = false
+[auth.email]
+enable_signup = true
+# Ücretsiz e-posta kotası çok düşük olduğu için onay kapalı.
+enable_confirmations = false
+max_frequency = "1m0s"
+otp_length = 8
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+[functions.game]
+# Oturum fonksiyonun içinde doğrulanır.
+verify_jwt = false
