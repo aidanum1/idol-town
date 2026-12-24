@@ -8,7 +8,7 @@ let sb, offset = 0, queue = Promise.resolve(), waiting = 0;
 export const game = { mode: null, name: '', state: null, id: null };
 export const now = () => Date.now() + offset;
 
-const client = async () => (sb ??= (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm')).createClient(SUPABASE_URL, SUPABASE_KEY));
+const client = async () => (sb ??= (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm')).createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { detectSessionInUrl: false } }));
 const trAuth = (e) => {
   const m = e.message || '';
   if (/already registered|already been registered/i.test(m)) return 'Bu e-posta zaten kayıtlı. Giriş yapmayı dene.';
@@ -48,7 +48,7 @@ export async function boot() {
 export function startGuest() {
   game.mode = 'guest'; game.name = 'Misafir';
   try { game.state = JSON.parse(localStorage.getItem(LS)); } catch { game.state = null; }
-  game.state ??= newState(now());
+  game.state = act(game.state ?? newState(now()), { type: 'sync' }, now()).state;
   saveGuest();
 }
 const saveGuest = () => localStorage.setItem(LS, JSON.stringify(game.state));

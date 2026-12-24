@@ -66,6 +66,7 @@ const PAT = {
   kristal: (a, y) => Math.abs(((a * 5 / 6.283) % 1) - 0.5) + Math.abs(((y * 1.6) % 1) - 0.5) < 0.36,
   fandom: (a, y) => { const u = (((a * 4 / 6.283) % 1) - 0.5) * 2.9, v = (y - 0.95) * 2.2; return (u * u + v * v - 0.42) ** 3 - 1.4 * u * u * v ** 3 < 0; },
   proje: (a) => a > Math.PI,
+  fest: (a, y) => (Math.floor(a * 6 / 6.283) + Math.floor(y * 3)) % 2 < 1, yayin: (a, y) => Math.abs(y - 1.05 - 0.2 * Math.sin(a * 6)) < 0.13 || Math.abs(y - 0.6 - 0.2 * Math.sin(a * 6)) < 0.07,
 };
 export function eggGeo(t) {
   const pts = Array.from({ length: 97 }, (_, i) => { const p = (i / 96) * Math.PI, y = -Math.cos(p); return new THREE.Vector2(Math.sin(p) * (0.8 - 0.13 * y), (y + 1) * 1.05); });

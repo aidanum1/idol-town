@@ -1,5 +1,5 @@
 // Oyun kuralları. Saf kod: hem tarayıcıda (misafir) hem sunucuda (hesaplı oyuncu) çalışır.
-import { GROUPS, GROUP, IDOLS, IDOL_KEYS, RAR, EGGS, BUILD, TOURS, QUESTS, ACHS, DAILY } from './data.js';
+import { GROUPS, GROUP, IDOLS, IDOL_KEYS, RAR, EGGS, BUILD, TOURS, QUESTS, ACHS, DAILY, GAMES, WHEEL, FESTS, FEST_STEPS } from './data.js';
 
 export class GameError extends Error {}
 const no = (m) => { throw new GameError(m); };
@@ -16,7 +16,7 @@ export function newState(now) {
     disc: {}, sets: {}, pity: 0, login: { day: 0, streak: 0 },
     q: { day: 0, p: {}, c: {} }, ach: {}, studio: null, tour: null,
     concert: { start: 0, next: 0 }, quiz: { day: 0, left: 0, cur: null }, npc: { day: 0, offers: [] },
-    st: { hatched: 0, concerts: 0, quiz: 0, trades: 0, legends: 0, tours: 0 },
+    st: { hatched: 0, concerts: 0, quiz: 0, trades: 0, legends: 0, tours: 0, games: 0, duels: 0, streams: 0 },
   };
 }
 
@@ -121,8 +121,25 @@ export function question(s, rnd) {
   opts.sort(() => rnd() - 0.5);
   return { kind: 'odd', g: g.id, opts, ans: opts.indexOf(out) };
 }
+/* ---------- etkinlikler ---------- */
+export const weekOf = (now) => Math.floor((dayOf(now) + 3) / 7); // pazartesi başlar
+export const festOf = (now) => FESTS[weekOf(now) % FESTS.length];
+export const weekEnd = (now) => now + ((weekOf(now) + 1) * 7 - 3 - dayOf(now)) * 864e5 - ((now + 108e5) % 864e5);
+/** Işık Saati: her akşam 20.00-22.00 (Türkiye saati). */
+export const lightHour = (now) => { const h = Math.floor(((now + 108e5) % 864e5) / 36e5); return h === 20 || h === 21; };
+export const starGroup = (now) => GROUPS[(dayOf(now) * 29) % GROUPS.length];
+export const gameMul = (now) => 1 + (festOf(now).id === 'isik') + lightHour(now);
+const fest = (s, n) => { s.fest.p += n; };
+const played = (s, ev, xp) => { s.st.games = (s.st.games ?? 0) + 1; quest(s, 'mini'); addXp(s, xp, ev); };
+const useTurn = (s, g) => { if (s.mini.left[g] < 1) no('Bu oyunun bugünkü hakları bitti. Yarın yenilenir.'); s.mini.left[g]--; };
+export const power = (i) => (i.r + 1) * 20 + i.l * 2;
+/** Yayın ödülünü kayda işler. Yalnızca sunucu çağırır. */
+export function streamGift(s, r, now) { newDay(s, now, Math.random); gain(s, r); s.st.streams = (s.st.streams ?? 0) + 1; fest(s, 10); }
+
 function newDay(s, now, rnd) {
   const d = dayOf(now);
+  if (s.mini?.day !== d) s.mini = { day: d, left: { ...GAMES }, wheel: 1, run: null, shadow: null, duel: null };
+  if (s.fest?.w !== weekOf(now)) s.fest = { w: weekOf(now), p: 0, c: {} };
   if (s.q.day !== d) s.q = { day: d, p: {}, c: {} };
   if (s.quiz.day !== d) s.quiz = { day: d, left: 10, cur: null };
   if (s.npc.day !== d && s.idols.length >= 3) {
@@ -186,7 +203,7 @@ const A = {
   incubate(s, a, now) {
     const e = s.eggs.find((x) => x.u === a.u && !x.end) ?? no('Yumurta bulunamadı.');
     if (s.eggs.filter((x) => x.end).length >= slots(s)) no('Kuluçka yuvaları dolu.');
-    e.end = now + EGGS[e.t].time;
+    e.end = now + EGGS[e.t].time * (festOf(now).id === 'kiraz' ? 0.7 : 1);
   },
   skipEgg(s, a, now) {
     const e = s.eggs.find((x) => x.u === a.u && x.end > now) ?? no('Bu yumurta zaten hazır.');
@@ -203,7 +220,7 @@ const A = {
     if (s.st.hatched < 3 && poolOf(e).some((x) => !s.disc[x])) while (s.disc[k]) k = pick(poolOf(e), rnd);
     s.eggs = s.eggs.filter((x) => x !== e);
     const idol = giveIdol(s, { k, r }, now);
-    s.st.hatched++; quest(s, 'hatch'); addXp(s, 15 * (r + 1) + (idol.isNew ? 10 : 0), ev);
+    s.st.hatched++; fest(s, 10); quest(s, 'hatch'); addXp(s, 15 * (r + 1) + (idol.isNew ? 10 : 0), ev);
     ev.push({ e: 'hatch', idol, egg: e.t });
   },
   feed(s, a, now, rnd, ev) {
@@ -259,7 +276,7 @@ const A = {
     if (!Array.isArray(a.ids) || new Set(a.ids).size !== 3) no('Turne için 3 idol seç.');
     const xs = a.ids.map((u) => freeIdol(s, u));
     const same = new Set(xs.map((i) => IDOLS[i.k].group)).size === 1;
-    const coins = Math.round(xs.reduce((n, i) => n + income(i), 0) * (t.time / 60e3) * t.k * (same ? 1.5 : 1)) + 150;
+    const coins = Math.round(xs.reduce((n, i) => n + income(i), 0) * (t.time / 60e3) * t.k * (same ? 1.5 : 1) * (festOf(now).id === 'odul' ? 1.5 : 1)) + 150;
     bankAll(s, now);
     s.tour = { t: a.t, ids: [...a.ids], end: now + t.time, coins, stars: t.stars };
   },
@@ -268,7 +285,7 @@ const A = {
     const { coins, stars, t } = s.tour, r = { coins, stars };
     bankAll(s, now); s.tour = null;
     if (t > 0 && rnd() < 0.35 * t) r.egg = 'sahne';
-    gain(s, r); s.st.tours++; addXp(s, 15 + 25 * t, ev); ev.push({ e: 'reward', title: 'Turne bitti', r });
+    gain(s, r); s.st.tours++; fest(s, 10 + 10 * t); addXp(s, 15 + 25 * t, ev); ev.push({ e: 'reward', title: 'Turne bitti', r });
   },
   concertStart(s, a, now) {
     if (!building(s, 'stage')) no('Önce Konser Alanı kur.');
@@ -280,8 +297,8 @@ const A = {
     if (!s.concert.start || now - s.concert.start < 24e3) no('Konser geçerli sayılmadı.');
     const acc = Math.min(1, Math.max(0, Number(a.acc) || 0));
     s.concert = { start: 0, next: now + 90e3 };
-    const r = { coins: Math.round((80 + 520 * acc) * (1 + 0.35 * (building(s, 'stage').l - 1)) * boost(s)), stars: acc >= 0.9 ? 1 : 0 };
-    gain(s, r); s.st.concerts++; quest(s, 'concert'); addXp(s, 5 + Math.round(15 * acc), ev);
+    const r = { coins: Math.round((80 + 520 * acc) * (1 + 0.35 * (building(s, 'stage').l - 1)) * boost(s) * (festOf(now).id === 'comeback' ? 2 : 1)), stars: acc >= 0.9 ? 1 : 0 };
+    gain(s, r); s.st.concerts++; fest(s, 5 + Math.round(10 * acc)); quest(s, 'concert'); addXp(s, 5 + Math.round(15 * acc), ev);
     ev.push({ e: 'concert', acc, r });
   },
   quizNext(s, a, now, rnd) {
@@ -292,7 +309,7 @@ const A = {
   quizAnswer(s, a, now, rnd, ev) {
     const q = s.quiz.cur ?? no('Soru bulunamadı.');
     const ok = a.n === q.ans; s.quiz.cur = null;
-    if (ok) { gain(s, { coins: 120 }); s.st.quiz++; quest(s, 'quiz'); addXp(s, 4, ev); }
+    if (ok) { gain(s, { coins: 120 }); s.st.quiz++; fest(s, 2); quest(s, 'quiz'); addXp(s, 4, ev); }
     ev.push({ e: 'quiz', ok, q, n: a.n });
   },
   login(s, a, now, rnd, ev) {
@@ -327,10 +344,68 @@ const A = {
     takeIdol(s, mine.u, now); o.done = 1; countTrade(s);
     addXp(s, 15, ev); ev.push({ e: 'hatch', idol: giveIdol(s, o.give, now), trade: true });
   },
+  /* Hafıza ve Yakala tarayıcıda oynanır; süre ve günlük hak burada denetlenir. */
+  gameStart(s, a, now) {
+    if (a.g !== 'mem' && a.g !== 'catch') no('Oyun bulunamadı.');
+    useTurn(s, a.g); s.mini.run = { g: a.g, at: now };
+  },
+  gameEnd(s, a, now, rnd, ev) {
+    const g = s.mini.run ?? no('Oyun bulunamadı.');
+    if (now - g.at < (g.g === 'mem' ? 7e3 : 23e3)) no('Oyun geçerli sayılmadı.');
+    const q = Math.min(1, Math.max(0, Number(a.score) || 0)), m = gameMul(now); s.mini.run = null;
+    const r = g.g === 'mem' ? { coins: Math.round((150 + 450 * q) * m), stars: q >= 0.9 ? 1 : 0 } : { snacks: Math.round((60 + 240 * q) * m), coins: Math.round(200 * q * m) };
+    gain(s, r); fest(s, 4 + Math.round(6 * q)); played(s, ev, 4 + Math.round(8 * q)); ev.push({ e: 'game', g: g.g, q, r });
+  },
+  shadowNext(s, a, now, rnd) {
+    if (s.mini.shadow) return;
+    useTurn(s, 'shadow');
+    const k = pick(IDOL_KEYS, rnd), opts = [k], used = new Set([IDOLS[k].name]);
+    while (opts.length < 4) { const x = pick(IDOL_KEYS, rnd); if (!used.has(IDOLS[x].name)) { used.add(IDOLS[x].name); opts.push(x); } }
+    opts.sort(() => rnd() - 0.5); s.mini.shadow = { k, opts };
+  },
+  shadowAnswer(s, a, now, rnd, ev) {
+    const q = s.mini.shadow ?? no('Soru bulunamadı.'), ok = q.opts[a.n] === q.k, r = { coins: ok ? 180 * gameMul(now) : 0 };
+    s.mini.shadow = null; if (ok) { gain(s, r); fest(s, 3); }
+    played(s, ev, ok ? 5 : 1); ev.push({ e: 'shadow', ok, k: q.k, opts: q.opts, n: a.n, r });
+  },
+  duelStart(s, a, now, rnd) {
+    if (s.mini.duel) no('Önce devam eden düelloyu bitir.');
+    if (!Array.isArray(a.ids) || new Set(a.ids).size !== 3) no('Düello için 3 idol seç.');
+    const sg = starGroup(now).id, me = a.ids.map((u) => { const i = idolBy(s, u); return { k: i.k, r: i.r, p: Math.round(power(i) * (IDOLS[i.k].group === sg ? 1.2 : 1)) }; });
+    useTurn(s, 'duel'); const mine = new Set(me.map((x) => x.k)), foe = [];
+    while (foe.length < 3) { const k = pick(IDOL_KEYS, rnd), m = me[foe.length]; if (mine.has(k)) continue; mine.add(k); foe.push({ k, r: m.r, p: Math.round(m.p * (0.85 + rnd() * 0.3)) }); }
+    s.mini.duel = { me, foe, n: 0, w: 0, tip: Math.floor(rnd() * 3) };
+  },
+  /* Rakip %60 ipucundaki hareketi yapar. Dans vokali, rap dansı, vokal rapi yener. */
+  duelPlay(s, a, now, rnd, ev) {
+    const d = s.mini.duel ?? no('Düello bulunamadı.');
+    if (![0, 1, 2].includes(a.m)) no('Bir hareket seç.');
+    const f = rnd() < 0.6 ? d.tip : (d.tip + 1 + Math.floor(rnd() * 2)) % 3, rel = (a.m - f + 3) % 3; // 1: sen üstünsün
+    const roll2 = (p, up) => Math.round(p * (up ? 1.4 : 1) * (0.9 + rnd() * 0.2)), x = roll2(d.me[d.n].p, rel === 1), y = roll2(d.foe[d.n].p, rel === 2), win = x >= y;
+    d.w += win; d.n++; d.tip = Math.floor(rnd() * 3);
+    const o = { e: 'duel', n: d.n - 1, m: a.m, f, x, y, win, w: d.w, me: d.me, foe: d.foe };
+    if (d.n === 3) {
+      const ok = d.w >= 2, r = { coins: (ok ? 500 : 120) * gameMul(now), stars: ok ? 1 : 0 };
+      s.mini.duel = null; gain(s, r); if (ok) s.st.duels = (s.st.duels ?? 0) + 1;
+      fest(s, ok ? 12 : 5); played(s, ev, ok ? 14 : 5); Object.assign(o, { end: true, ok, r });
+    }
+    ev.push(o);
+  },
+  wheel(s, a, now, rnd, ev) {
+    if (!s.mini.wheel) no('Çarkı bugün çevirdin. Yarın yine gel.');
+    s.mini.wheel = 0; const n = roll(WHEEL.map((x) => x.w), rnd), { w, ...r } = WHEEL[n];
+    gain(s, r); fest(s, 5); ev.push({ e: 'wheel', n, r });
+  },
+  claimFest(s, a) {
+    const x = FEST_STEPS[a.n] ?? no('Ödül bulunamadı.');
+    if (s.fest.c[a.n]) no('Bu ödülü aldın.');
+    if (s.fest.p < x.p) no('Henüz yeterli etkinlik puanın yok.');
+    s.fest.c[a.n] = 1; gain(s, x.r);
+  },
 };
 export const ACTIONS = Object.keys(A);
 // Sonucu rastgele olmayan eylemler: istemci bunları sunucuyu beklemeden gösterebilir.
-export const INSTANT = new Set(['collect', 'build', 'upgrade', 'expand', 'house', 'buyEgg', 'incubate', 'skipEgg', 'feed', 'farewell', 'claimQuest', 'claimAch', 'studioStart', 'tourStart']);
+export const INSTANT = new Set(['collect', 'build', 'upgrade', 'expand', 'house', 'buyEgg', 'incubate', 'skipEgg', 'feed', 'farewell', 'claimQuest', 'claimAch', 'claimFest', 'studioStart', 'tourStart']);
 
 export function act(state, a, now, rnd = Math.random) {
   if (!a || !Object.hasOwn(A, a.type)) no('Bilinmeyen eylem.');

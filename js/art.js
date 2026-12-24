@@ -80,6 +80,7 @@ export function eggSVG(t, crack = 0) {
     kristal: `<path d="M50 24l20 34-20 38-20-38z"/><path d="M50 24v72M30 58h40" stroke="#fff" stroke-width="2.5"/>`,
     fandom: `<path d="M50 88C10 62 26 36 50 52c24-16 40 10 0 36z"/>`,
     proje: `<path d="M50 6v106C74 112 90 92 90 68 90 38 70 6 50 6z"/><circle cx="34" cy="62" r="7"/>`,
+    fest: `<path d="M10 34h27v27H10zM64 34h27v27H64zM37 61h27v27H37z"/>`, yayin: `<path d="M8 60q14-16 28 0t28 0 28 0v13q-14 16-28 0t-28 0-28 0z"/>`,
   }[t];
   const id = `e${t}`;
   return `<svg class="egg" viewBox="0 0 100 118" aria-hidden="true"><defs><clipPath id="${id}"><path d="M50 6C70 6 90 38 90 68s-16 44-40 44-40-14-40-44S30 6 50 6z"/></clipPath></defs>

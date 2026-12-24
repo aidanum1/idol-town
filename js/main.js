@@ -4,6 +4,7 @@ import { idolSVG, eggSVG, buildingSVG, icon } from './art.js';
 import { game, now, online, boot, startGuest, signUp, signIn, signOut, createPlayer, deleteAccount, doAct, social } from './backend.js';
 import { sound, beep, jingle, playConcert } from './concert.js';
 import { webgl, Town, Viewer } from './scene3d.js';
+import { play } from './play.js';
 
 const $ = (q, r = document) => r.querySelector(q);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -40,7 +41,7 @@ function alerts() {
   const s = S(), t = now();
   return {
     egg: s.eggs.some((e) => e.end && e.end <= t) || (s.eggs.some((e) => !e.end) && s.eggs.filter((e) => e.end).length < E.slots(s)),
-    sets: GROUPS.some((g) => canClaim(g.id)), stage: (s.tour && s.tour.end <= t) || (s.studio && s.studio.end <= t),
+    sets: GROUPS.some((g) => canClaim(g.id)), stage: (s.tour && s.tour.end <= t) || (s.studio && s.studio.end <= t) || P.alert(),
     fans: s.login.day !== E.dayOf(t) || Object.entries(QUESTS).some(([k, q]) => !s.q.c[k] && (s.q.p[k] ?? 0) >= q.t) || ACHS.some((a) => !s.ach[a.id] && E.stat(s, a.stat) >= a.t),
   };
 }
@@ -93,7 +94,8 @@ const V = {
   stage() {
     const s = S(), t = now(), st = E.building(s, 'stage'), sd = E.building(s, 'studio'), need = (b, k) => (b ? '' : `<p class="mut">Önce kasabada boş bir arsaya ${BUILD[k].n} kur (${BUILD[k].lv}. seviye).</p>`);
     const mini = (ids) => `<div class="hero">${ids.map((u) => { const i = s.idols.find((x) => x.u === u); return i ? pic(i.k, i.r) : ''; }).join('')}</div>`;
-    return head('Sahne') + `<div class="grid big"><div class="box eggbox"><h3>Konser</h3><p class="mut">26 saniyelik ritim oyunu. Klavyede Q W E R ya da dokunarak oyna. %90 ve üzeri bir yıldız kazandırır.</p>${need(st, 'stage')}<button class="btn block" data-a="concert" ${!st || s.concert.next > t ? 'disabled' : ''}>${s.concert.next > t ? `Sahne hazırlanıyor ${left(s.concert.next)}` : 'Konseri başlat'}</button></div>
+    const top = head('Sahne', tabs('stage', [['show', 'Sahne'], ['games', 'Oyunlar'], ['fest', 'Etkinlik'], ['live', 'Yayın']])); if (sub.stage && sub.stage !== 'show') return top + P.views[sub.stage]();
+    return top + `<div class="grid big"><div class="box eggbox"><h3>Konser</h3><p class="mut">26 saniyelik ritim oyunu. Klavyede Q W E R ya da dokunarak oyna. %90 ve üzeri bir yıldız kazandırır.</p>${need(st, 'stage')}<button class="btn block" data-a="concert" ${!st || s.concert.next > t ? 'disabled' : ''}>${s.concert.next > t ? `Sahne hazırlanıyor ${left(s.concert.next)}` : 'Konseri başlat'}</button></div>
 <div class="box eggbox"><h3>Fan Quiz</h3><p class="mut">Kim hangi grupta? Her doğru cevap ${cost({ coins: 120 })}. Bugün ${s.quiz.left + (s.quiz.cur ? 1 : 0)} sorun kaldı.</p><button class="btn block" data-a="quiz" ${s.quiz.left || s.quiz.cur ? '' : 'disabled'}>${s.quiz.left || s.quiz.cur ? 'Soruyu göster' : 'Yarın yeni sorular'}</button></div>
 <div class="box eggbox"><h3>Turne</h3>${s.tour ? `${mini(s.tour.ids)}<p>${TOURS[s.tour.t].n}: ${s.tour.end <= t ? 'tamamlandı' : left(s.tour.end)}</p><button class="btn block" data-a="act" data-type="tourDone" ${s.tour.end <= t ? '' : 'disabled'}>Ödülü al ${cost(s.tour)}</button>` : `<p class="mut">3 idol gönder, dönüşte ışık ve yıldız getirsinler. Aynı gruptan üç üye %50 fazla kazandırır.</p><button class="btn block" data-a="tourdlg" ${s.idols.length < 3 ? 'disabled' : ''}>${s.idols.length < 3 ? 'En az 3 idol gerekiyor' : 'Turneye çık'}</button>`}</div>
 <div class="box eggbox"><h3>Ortak Proje</h3>${s.studio ? `${mini(s.studio.ids)}<p>${s.studio.end <= t ? 'Kayıt tamamlandı' : left(s.studio.end)}</p><button class="btn block" data-a="act" data-type="studioDone" ${s.studio.end <= t ? '' : 'disabled'}>Yumurtayı al</button>` : `<p class="mut">İki idol birlikte şarkı hazırlasın. Çıkan yumurtadan iki gruptan birinin üyesi gelir; versiyonlar yükseldikçe şans artar.</p>${need(sd, 'studio')}<button class="btn block" data-a="studiodlg" ${!sd || s.idols.length < 2 ? 'disabled' : ''}>Proje başlat ${cost({ coins: 800 })}</button>`}</div></div>`;
@@ -115,7 +117,7 @@ const V = {
     const h = head('Fandom', tabs('fans', [['q', 'Görevler'], ['ach', 'Başarımlar'], ['fr', 'Arkadaşlar'], ['top', 'Sıralama'], ['acc', 'Hesap']]));
     const line = (n, p, t, r, done, btn) => `<div class="box row"><div class="x"><b>${n}</b><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100, (p / t) * 100)}%"></i></div><span class="mut num">${Math.min(p, t)}/${t}</span></div>${done ? '<b class="mut">Alındı</b>' : p >= t ? btn : `<span>${cost(r)}</span>`}</div>`;
     if (v === 'q') { const got = s.login.day === d, next = got ? s.login.streak % 7 : s.login.day === d - 1 ? s.login.streak % 7 : 0, all = Object.keys(QUESTS).filter((k) => s.q.c[k]).length;
-      return h + `<div class="box row wrap"><div class="x"><h3>Günlük hediye</h3><p>${got ? `Yarın: ${loot(DAILY[next])}` : `Bugün: ${loot(DAILY[next])}`}</p></div><button class="btn" data-a="act" data-type="login" ${got ? 'disabled' : ''}>${got ? 'Bugün alındı' : 'Hediyeyi al'}</button></div><h3 class="sec">Bugünün görevleri</h3><div class="list">${Object.entries(QUESTS).map(([k, q]) => line(q.n, s.q.p[k] ?? 0, q.t, q, s.q.c[k], `<button class="btn sm" data-a="act" data-type="claimQuest" data-k="${k}">Al ${cost(q)}</button>`)).join('')}${line('Bütün görevleri tamamla', all, 5, { stars: 10 }, s.q.c.all, `<button class="btn sm" data-a="act" data-type="claimQuest" data-k="all">Al ${cost({ stars: 10 })}</button>`)}</div>`; }
+      return h + `<div class="box row wrap"><div class="x"><h3>Günlük hediye</h3><p>${got ? `Yarın: ${loot(DAILY[next])}` : `Bugün: ${loot(DAILY[next])}`}</p></div><button class="btn" data-a="act" data-type="login" ${got ? 'disabled' : ''}>${got ? 'Bugün alındı' : 'Hediyeyi al'}</button></div><h3 class="sec">Bugünün görevleri</h3><div class="list">${Object.entries(QUESTS).map(([k, q]) => line(q.n, s.q.p[k] ?? 0, q.t, q, s.q.c[k], `<button class="btn sm" data-a="act" data-type="claimQuest" data-k="${k}">Al ${cost(q)}</button>`)).join('')}${line('Bütün görevleri tamamla', all, Object.keys(QUESTS).length, { stars: 10 }, s.q.c.all, `<button class="btn sm" data-a="act" data-type="claimQuest" data-k="all">Al ${cost({ stars: 10 })}</button>`)}</div>`; }
     if (v === 'ach') return h + `<div class="list">${ACHS.map((a) => line(`${a.n}: <span class="mut">${a.d}</span>`, E.stat(s, a.stat), a.t, a, s.ach[a.id], `<button class="btn sm" data-a="act" data-type="claimAch" data-id="${a.id}">Al ${cost(a)}</button>`)).join('')}</div>`;
     if (v === 'acc') return h + `<div class="box stack"><h3>${esc(game.name)}</h3><p>${game.mode === 'cloud' ? 'İlerlemen hesabına kaydediliyor.' : 'Misafir oynuyorsun. İlerlemen yalnızca bu tarayıcıda duruyor.'}</p><button class="btn w" data-a="sound">Sesler: ${sound.on ? 'açık' : 'kapalı'}</button>${game.mode === 'cloud' ? '<button class="btn w" data-a="out">Çıkış yap</button><button class="btn r" data-a="del">Hesabımı sil</button>' : '<button class="btn" data-a="auth">Hesap aç ya da giriş yap</button><button class="btn r" data-a="resetguest">Misafir kaydını sıfırla</button>'}</div><br><div class="box"><h3>Bu oyun hakkında</h3><p>Idol Town ücretsiz ve kâr amacı gütmeyen bir hayran oyunudur. Hiçbir sanatçı, grup ya da şirketle bağlantısı yoktur. Karakterler kodla çizilmiş temsili figürlerdir. Kadrolar grupların bilinen dönemlerinden seçilmiştir, güncel kadroyu yansıtmayabilir.</p></div>`;
     if (game.mode !== 'cloud') return h + needAcc(v === 'fr' ? 'Arkadaş eklemek' : 'Sıralamaya girmek');
@@ -153,7 +155,7 @@ function lotDlg(i) {
     const d = BUILD[b.t], res = s.idols.filter((x) => x.h === i), go = { hatch: ['egg', 'Yumurtalara git'], stage: ['stage', 'Sahneye git'], studio: ['stage', 'Projelere git'] }[b.t];
     return `<h2>${d.n}</h2><p class="mut">${d.d}</p><div class="bigbld">${bld(b.t, b.l)}</div><p><b>Seviye ${b.l}/${d.max}</b>${b.at != null ? ` · dakikada <span class="num">${nf(E.rateOf(s, i))}</span> ${icon(b.t === 'dorm' ? 'coins' : 'snacks')} · en çok ${3 + b.l} saat birikir` : ''}</p>`
       + (b.t === 'dorm' ? `<h3 class="sec">Kalanlar (${res.length}/${E.dormCap(b)})</h3><div class="cards">${res.map((x) => card(x.k, x.r, { a: 'idol', d: { u: x.u }, l: x.l })).join('')}</div>` : '')
-      + `<div class="stack">${go ? `<button class="btn" data-a="tab" data-t="${go[0]}">${go[1]}</button>` : ''}${b.l < d.max ? `<button class="btn g" data-a="act" data-type="upgrade" data-i="${i}">Yükselt ${cost({ coins: E.upCost(b) })}</button>` : ''}</div>`;
+      + `<div class="stack">${go ? `<button class="btn" data-a="tab" data-t="${go[0]}" ${go[0] === "stage" ? `data-s="show"` : ""}>${go[1]}</button>` : ''}${b.l < d.max ? `<button class="btn g" data-a="act" data-type="upgrade" data-i="${i}">Yükselt ${cost({ coins: E.upCost(b) })}</button>` : ''}</div>`;
   }, true);
 }
 function idolDlg(u) {
@@ -171,9 +173,9 @@ ${i.r < 3 ? `<button class="btn g" data-a="act" data-type="merge" data-u="${u}" 
 <button class="btn w" data-a="bye" data-u="${u}" ${busy ? 'disabled' : ''}>Başka kasabaya uğurla</button></div>`;
   });
 }
-function pickDlg(title, n, act, extra = () => '', btn = 'Başlat') {
+function pickDlg(title, n, act, extra = () => '', btn = 'Başlat', any = false) {
   const sel = [], sc = { sel, t: 0 };
-  const fn = () => { const s = S(), xs = s.idols.filter((i) => !E.busy(s, i)).sort((a, b) => b.r - a.r || b.l - a.l); return `<h2>${title}</h2>${extra(sc)}<p class="mut">${sel.length}/${n} seçildi</p><br><div class="cards">${xs.map((i) => card(i.k, i.r, { a: 'pick', d: { u: i.u }, l: i.l, on: sel.includes(i.u) })).join('')}</div><div class="stack"><button class="btn" data-a="pickgo" ${sel.length === n ? '' : 'disabled'}>${btn}</button></div>`; };
+  const fn = () => { const s = S(), xs = s.idols.filter((i) => any || !E.busy(s, i)).sort((a, b) => b.r - a.r || b.l - a.l); return `<h2>${title}</h2>${extra(sc)}<p class="mut">${sel.length}/${n} seçildi</p><br><div class="cards">${xs.map((i) => card(i.k, i.r, { a: 'pick', d: { u: i.u }, l: i.l, on: sel.includes(i.u) })).join('')}</div><div class="stack"><button class="btn" data-a="pickgo" ${sel.length === n ? '' : 'disabled'}>${btn}</button></div>`; };
   picker = { sel, n, sc, go: () => act(sc) }; open(fn, true);
 }
 let picker = null;
@@ -236,7 +238,7 @@ async function run(a, raw) {
 const sure = (t, p, b, fn) => { openOnce(`<h2>${t}</h2><p>${p}</p><div class="stack"><button class="btn r" id="yes">${b}</button><button class="btn w" data-a="close">Vazgeç</button></div>`); $('#yes').onclick = async () => { try { await fn(); close(); } catch (e) { fail(e); } }; };
 const go = (t) => { tab = t === 'town' ? null : t; visit = null; $('#sheet').scrollTop = 0; if (t === 'trade') market = null; if (t === 'fans') { fans = board = null; } dlgFn = null; $('#modal').hidden = true; $('#modal').innerHTML = ''; paint(); };
 const H = {
-  tab: (d) => { if (d.s) sub.fans = d.s; go(d.t); }, eggs: () => go('egg'), stagego: () => go('stage'), sub: (d) => { sub[d.k] = d.v; paint(); }, close,
+  tab: (d) => { if (d.s) sub[d.t] = d.s; go(d.t); }, eggs: () => go('egg'), stagego: () => { sub.stage = 'show'; go('stage'); }, sub: (d) => { sub[d.k] = d.v; paint(); }, close,
   lot: (d) => (visit ? null : lotDlg(+d.i)), idol: (d) => idolDlg(+d.u), open: (d) => hatchDlg(+d.u), collect: (d) => run({ type: 'collect', i: +d.i }),
   act: (d) => { const a = { ...d }; delete a.a; for (const k of ['u', 'i', 'n']) if (k in a) a[k] = +a[k]; return run(a); },
   build: async (d) => { await run({ type: 'build', t: d.t, i: +d.i }); jingle([392, 523, 659]); close(); setTimeout(() => town?.pop(+d.i, 'star', 16), 120); },
@@ -262,6 +264,9 @@ const H = {
   resetguest: () => sure('Baştan başlansın mı?', 'Bu tarayıcıdaki misafir ilerlemen silinir.', 'Sıfırla', () => { localStorage.removeItem('it.guest'); location.reload(); }),
   sound: () => { sound.on = !sound.on; localStorage.setItem('it.sound', sound.on ? '1' : '0'); beep(); paint(); },
 };
+const P = play({ S, now, pic, cost, loot, esc, nf, left, run, open, openOnce, paint, social, game, sub, needAcc, pickDlg, rewardDlg, confetti, sure, toast });
+Object.assign(H, P.H);
+let kickBack = new URLSearchParams(location.search); if (kickBack.has('state')) history.replaceState(null, '', location.pathname); else kickBack = null;
 const locks = new Set();
 document.addEventListener('click', async (e) => {
   if (e.target.id === 'modal') return close(); const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const d = { ...b.dataset }, k = JSON.stringify(d);
@@ -269,7 +274,7 @@ document.addEventListener('click', async (e) => {
 });
 document.addEventListener('change', async (e) => {
   const k = e.target.dataset.ch, v = e.target.value; if (!k) return;
-  try { if (k === 'house') await run({ type: 'house', u: +e.target.dataset.u, i: +v }); else if (k === 'og') { offer.g = v; offer.k = GROUP[v].members[0].key; } else if (k === 'ok') offer.k = v; else if (k === 'or') offer.r = +v; else if (k === 'oto') { offer.to = v; return; } else sub[k] = v; } catch (x) { fail(x); } paint();
+  try { if (k === 'house') await run({ type: 'house', u: +e.target.dataset.u, i: +v }); else if (k === 'og') { offer.g = v; offer.k = GROUP[v].members[0].key; } else if (k === 'ok') offer.k = v; else if (k === 'or') offer.r = +v; else if (k === 'oto') { offer.to = v; return; } else if (!P.choose(k, v)) sub[k] = v; } catch (x) { fail(x); } paint();
 });
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target, k = f.dataset.f, x = new FormData(f), b = $('button', f); b.disabled = true;
@@ -283,12 +288,14 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#concert')) {
 function enter() {
   $('#modal').hidden = true; $('#modal').innerHTML = ''; dlgFn = null;
   if (!$('#grow')) $('#town').insertAdjacentHTML('beforeend', '<button id="grow" class="btn w sm" data-a="expand">Arsa aç</button>');
-  draw(); if (!S().st.hatched && !S().eggs.some((e) => e.end)) openOnce('<div class="mid"><h2>Kasabana hoş geldin!</h2><p>Sepetinde iki Çaylak Yumurtası var. Onları yuvaya koy, 20 saniye bekle ve ilk idolünle tanış.</p><div class="stack"><button class="btn" data-a="tab" data-t="egg">Kuluçka Evi\'ne git</button></div></div>');
+  if (!$('#fest')) $('#town').insertAdjacentHTML('beforeend', `<button id="fest" class="btn w sm" data-a="tab" data-t="stage" data-s="fest">${E.festOf(now()).n}</button>`);
+  if (kickBack) { const q = kickBack; kickBack = null; if (game.mode === 'cloud') { sub.stage = 'live'; tab = 'stage'; P.back(q).catch(fail).finally(paint); } }
+  draw(); if (!tab && !S().st.hatched && !S().eggs.some((e) => e.end)) openOnce('<div class="mid"><h2>Kasabana hoş geldin!</h2><p>Sepetinde iki Çaylak Yumurtası var. Onları yuvaya koy, 20 saniye bekle ve ilk idolünle tanış.</p><div class="stack"><button class="btn" data-a="tab" data-t="egg">Kuluçka Evi\'ne git</button></div></div>');
 }
 let due = 0;
 setInterval(() => {
   if (!S()) return; const t = now(); document.querySelectorAll('[data-end]').forEach((e) => { e.textContent = dur(+e.dataset.end - t); });
-  const n = S().eggs.filter((e) => e.end && e.end <= t).length + (S().tour?.end <= t) + (S().studio?.end <= t) + (S().concert.next <= t); if (n !== due) { due = n; if (!$('#modal .crack') && document.activeElement?.tagName !== 'SELECT') paint(); } if (!tab) labels();
+  const n = S().eggs.filter((e) => e.end && e.end <= t).length + (S().tour?.end <= t) + (S().studio?.end <= t) + (S().concert.next <= t); if (n !== due) { due = n; if (!$('#modal .crack') && document.activeElement?.tagName !== 'SELECT') paint(); } if (!tab) labels(); if (tab === 'stage' && sub.stage === 'live') P.tick();
   if (S().q.day !== E.dayOf(t) && !locks.has('day')) { locks.add('day'); run({ type: 'sync' }).catch(() => {}).finally(() => setTimeout(() => locks.delete('day'), 15000)); }
 }, 1000);
 

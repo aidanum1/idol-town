@@ -108,6 +108,8 @@ export const EGGS = {
   kristal: { n: 'Kristal Yumurta', d: 'En az Sahne versiyonu garanti.', stars: 30, time: 15 * M, odds: [0, 55, 35, 10], c: ['#e9f7ff', '#8f7bea'] },
   fandom: { n: 'Fandom Yumurtası', d: 'Seçtiğin gruptan bir üye kesin çıkar.', stars: 40, time: 20 * M, odds: [30, 45, 20, 5], pick: true, c: ['#fff1b8', '#ef4f72'] },
   proje: { n: 'Ortak Proje Yumurtası', d: 'Stüdyodaki iki idolün gruplarından biri çıkar.', time: 5 * M, odds: [40, 38, 18, 4], hidden: true, c: ['#dfd2ff', '#ff9d3c'] },
+  fest: { n: 'Festival Yumurtası', d: 'Haftalık etkinliğin büyük ödülü. En az Sahne versiyonu garanti.', time: 10 * M, odds: [0, 50, 38, 12], hidden: true, c: ['#fff1b8', '#35b793'] },
+  yayin: { n: 'Yayın Yumurtası', d: 'Kick yayınlarında kazanılır. En az Sahne versiyonu garanti.', time: 5 * M, odds: [0, 60, 32, 8], hidden: true, c: ['#d9ffd0', '#1b2559'] },
 };
 
 export const BUILD = {
@@ -132,6 +134,7 @@ export const QUESTS = {
   feed: { n: '5 kez tteok ver', t: 5, coins: 300 },
   concert: { n: '2 konser ver', t: 2, coins: 500 },
   quiz: { n: "Fan Quiz'de 5 doğru yap", t: 5, coins: 400 },
+  mini: { n: '3 mini oyun oyna', t: 3, coins: 500 },
 };
 
 export const ACHS = [
@@ -147,8 +150,28 @@ export const ACHS = [
   ['a10', 'Pazarlık ustası', '5 takas yap', 'trades', 5, 15],
   ['a11', 'Ödül konuşması', 'Ödül Gecesi versiyonu elde et', 'legends', 1, 25],
   ['a12', 'Yol arkadaşı', '10 turne tamamla', 'tours', 10, 20],
+  ['a13', 'Oyun salonu', '50 mini oyun oyna', 'games', 50, 25],
+  ['a14', 'Sahnenin hâkimi', '15 Sahne Düellosu kazan', 'duels', 15, 25],
+  ['a15', 'Yayın müdavimi', 'Kick yayınlarından 10 ödül topla', 'streams', 10, 25],
 ].map(([id, n, d, stat, t, stars]) => ({ id, n, d, stat, t, stars }));
 
 export const DAILY = [
   { coins: 500 }, { snacks: 300 }, { stars: 5 }, { coins: 1500 }, { snacks: 800 }, { stars: 10 }, { egg: 'kristal' },
+];
+
+/** Mini oyunlar: günlük hak sayısı. */
+export const GAMES = { mem: 5, shadow: 8, catch: 5, duel: 5 };
+export const WHEEL = [
+  { coins: 300, w: 22 }, { snacks: 200, w: 20 }, { stars: 2, w: 16 }, { coins: 1000, w: 13 }, { egg: 'caylak', w: 12 }, { snacks: 700, w: 9 }, { stars: 8, w: 6 }, { egg: 'kristal', w: 2 },
+];
+export const MOVES = ['Vokal', 'Dans', 'Rap'];
+/** Her pazartesi sırayla değişen haftalık etkinlikler. */
+export const FESTS = [
+  { id: 'isik', n: 'Lightstick Festivali', d: 'Mini oyunlar iki kat ışık ve tteok kazandırır.' },
+  { id: 'comeback', n: 'Comeback Haftası', d: 'Konserler iki kat ışık kazandırır.' },
+  { id: 'kiraz', n: 'Kiraz Çiçeği Şenliği', d: 'Yuvaya konan yumurtalar %30 daha çabuk hazır olur.' },
+  { id: 'odul', n: 'Ödül Sezonu', d: 'Turneler %50 fazla ışık kazandırır.' },
+];
+export const FEST_STEPS = [
+  { p: 50, r: { coins: 1000 } }, { p: 120, r: { snacks: 800 } }, { p: 220, r: { stars: 10 } }, { p: 350, r: { egg: 'sahne' } }, { p: 550, r: { stars: 20 } }, { p: 800, r: { egg: 'fest' } },
 ];

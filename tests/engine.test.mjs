@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { act, newState, takeIdol, giveIdol, setInfo, slots, question, GameError } from '../js/engine.js';
-import { IDOLS, GROUP, GROUPS, IDOL_KEYS, EGGS } from '../js/data.js';
+import { act, newState, takeIdol, giveIdol, setInfo, slots, question, weekEnd, weekOf, dayOf, festOf, lightHour, starGroup, streamGift, INSTANT, GameError } from '../js/engine.js';
+import { IDOLS, GROUP, GROUPS, IDOL_KEYS, EGGS, WHEEL, FESTS, FEST_STEPS, GAMES } from '../js/data.js';
 
 const T = 1.8e12;
 const rich = () => ({ ...newState(T), coins: 1e9, snacks: 1e9, stars: 1e5, xp: 1e5 });
@@ -69,3 +69,27 @@ test('tamamlanmış grubun fandom yumurtası ilk açılışta takılmaz', () => 
   let n = 0; s = act(s, { type: 'hatch', u }, T + EGGS.fandom.time, () => { if (++n > 5000) throw new Error('sonsuz döngü'); return Math.random(); }).state; assert.equal(IDOLS[s.idols.at(-1).k].group, 'tvxq');
 });
 test('LNGSHOT dört üyesiyle oyunda', () => assert.deepEqual(GROUP.lngshot.members.map((m) => m.name), ['Ohyul', 'Ryul', 'Woojin', 'Louis']));
+const fresh = () => go(rich(), { type: 'sync' });
+test('eski kayıtlar yeni alanları kendiliğinden kazanır', () => { const s = rich(); delete s.st.games; const x = go(s, { type: 'sync' }); assert.equal(x.mini.left.mem, GAMES.mem); assert.equal(x.fest.p, 0); });
+test('hafta pazartesi Türkiye saatiyle başlar, dört etkinlik sırayla döner', () => {
+  const sun = Date.parse('2026-12-27T20:59:59Z'), mon = Date.parse('2026-12-27T21:00:00Z'); assert.equal(weekOf(mon), weekOf(sun) + 1); assert.equal(weekEnd(sun), mon); assert.equal(weekEnd(mon), mon + 7 * 864e5);
+  assert.equal(new Set([0, 1, 2, 3].map((i) => festOf(mon + i * 7 * 864e5).id)).size, 4); assert.equal(lightHour(Date.parse('2026-12-25T17:00:00Z')), true); assert.equal(lightHour(Date.parse('2026-12-25T19:00:00Z')), false); assert.ok(starGroup(mon));
+});
+test('hafıza ve yakala: süre, tek sonuç, puan sınırı ve günlük hak', () => {
+  for (const [g, ms] of [['mem', 7000], ['catch', 23000]]) {
+    let s = fresh(); assert.throws(() => go(s, { type: 'gameEnd', score: 1 }), GameError); s = go(s, { type: 'gameStart', g }); assert.throws(() => go(s, { type: 'gameEnd', score: 1 }, T + ms - 1), GameError);
+    const r = act(s, { type: 'gameEnd', score: 1e9 }, T + ms); assert.equal(r.events.find((e) => e.e === 'game').q, 1); assert.throws(() => go(r.state, { type: 'gameEnd', score: 1 }, T + ms), GameError);
+    s = fresh(); for (let i = 0; i < GAMES[g]; i++) s = go(s, { type: 'gameStart', g }); assert.throws(() => go(s, { type: 'gameStart', g }), GameError); assert.doesNotThrow(() => go(s, { type: 'gameStart', g }, T + 864e5));
+  }
+  assert.throws(() => go(fresh(), { type: 'gameStart', g: 'duel' }), GameError);
+});
+test('gölge: dört farklı ad, yalnız doğru cevap kazandırır', () => {
+  for (let n = 0; n < 200; n++) { const s = go(fresh(), { type: 'shadowNext' }), q = s.mini.shadow; assert.equal(new Set(q.opts.map((k) => IDOLS[k].name)).size, 4); const i = q.opts.indexOf(q.k); assert.ok(go(s, { type: 'shadowAnswer', n: i }).coins > s.coins); assert.equal(go(s, { type: 'shadowAnswer', n: (i + 1) % 4 }).coins, s.coins); }
+});
+test('düello üç raunt sürer; ipucunu yenen hareket kazanma şansını artırır', () => {
+  let wins = [0, 0]; for (let n = 0; n < 600; n++) { let s = fresh(); for (const k of ['bts.v', 'ive.rei', 'txt.soobin']) give(s, k, 1, 5); s = go(s, { type: 'duelStart', ids: s.idols.map((i) => i.u) }); assert.throws(() => go(s, { type: 'duelStart', ids: s.idols.map((i) => i.u) }), GameError); let e; for (let r = 0; r < 3; r++) { const x = act(s, { type: 'duelPlay', m: (s.mini.duel.tip + (n % 2 ? 1 : 2)) % 3 }, T); s = x.state; e = x.events.find((y) => y.e === 'duel'); } assert.equal(e.end, true); assert.equal(s.mini.duel, null); wins[n % 2] += e.ok; }
+  assert.ok(wins[1] > wins[0] + 60, wins.join()); assert.throws(() => go(fresh(), { type: 'duelStart', ids: [1, 1, 2] }), GameError); assert.throws(() => go(fresh(), { type: 'duelPlay', m: 1 }), GameError);
+});
+test('çark günde bir kez döner', () => { const s = go(fresh(), { type: 'wheel' }); assert.throws(() => go(s, { type: 'wheel' }), GameError); assert.doesNotThrow(() => go(s, { type: 'wheel' }, T + 864e5)); WHEEL.forEach((w) => assert.ok(!w.egg || EGGS[w.egg])); });
+test('etkinlik ödülü puanla açılır, bir kez alınır, hafta değişince sıfırlanır', () => { const s = fresh(); assert.throws(() => go(s, { type: 'claimFest', n: 0 }), GameError); s.fest.p = 9999; let x = s; for (let n = 0; n < FEST_STEPS.length; n++) x = go(x, { type: 'claimFest', n }); assert.equal(x.eggs.at(-1).t, 'fest'); assert.throws(() => go(x, { type: 'claimFest', n: 0 }), GameError); assert.throws(() => go(x, { type: 'claimFest', n: 'constructor' }), GameError); assert.equal(go(x, { type: 'sync' }, T + 7 * 864e5).fest.p, 0); });
+test('yayın ödülü oyuncu eylemi olarak çağrılamaz', () => { for (const type of ['streamGift', 'gift']) assert.throws(() => go(fresh(), { type, r: { stars: 9 } }), GameError); const s = fresh(); streamGift(s, { egg: 'yayin' }, T); assert.equal(s.eggs.at(-1).t, 'yayin'); assert.equal(s.st.streams, 1); });
