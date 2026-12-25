@@ -1,11 +1,11 @@
 // Kayıt katmanı: misafir kaydı tarayıcıda, hesaplı kayıt Supabase'de tutulur.
-import { act, newState, INSTANT, GameError } from './engine.js';
+import { act, newState, sumOf, INSTANT, GameError } from './engine.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 export const online = !!(SUPABASE_URL && SUPABASE_KEY);
 const LS = 'it.guest';
 let sb, offset = 0, queue = Promise.resolve(), pend = [], timer = 0, tok = null;
-const WAIT = 10e3; // sonucu belli işlemler en çok bu kadar bekletilip tek istekte gönderilir
+const WAIT = 45e3; // sonucu belli işlemler en çok bu kadar bekletilip tek istekte gönderilir
 /** Arka planda gelen durum ve hatalar için: main.js doldurur. */
 export const hooks = { paint() {}, fail() {} };
 export const game = { mode: null, name: '', state: null, id: null };
@@ -83,13 +83,13 @@ function rebase(o) {
 async function sendAll() {
   clearTimeout(timer); timer = 0;
   while (pend.length) {
-    const cut = pend.findIndex((p) => p.res), list = pend.splice(0, Math.min(50, cut < 0 ? pend.length : cut + 1)), last = list.at(-1), id = crypto.randomUUID();
+    const cut = pend.findIndex((p) => p.res), list = pend.splice(0, Math.min(50, cut < 0 ? pend.length : cut + 1)), last = list.at(-1), id = crypto.randomUUID(), sum = !last.res && !pend.length ? sumOf(game.state) : undefined;
     let o, err;
     for (const ms of [0, 1500, 4000]) {
       if (ms) await new Promise((r) => setTimeout(r, ms));
-      try { o = await call({ type: 'batch', id, list: list.map(({ a, t }) => ({ a, t })) }); err = null; break; } catch (e) { err = e; if (!e.net) break; }
+      try { o = await call({ type: 'batch', id, sum, list: list.map(({ a, t }) => ({ a, t })) }); err = null; break; } catch (e) { err = e; if (!e.net) break; }
     }
-    if (o) { rebase(o); if (o.fail) err = new GameError(o.fail); else if (o.dup && last.res) err = new GameError('Bağlantı bir an koptu ama işlemin kaydedildi.'); }
+    if (o) { if (!o.same) rebase(o); if (o.fail) err = new GameError(o.fail); else if (o.dup && last.res) err = new GameError('Bağlantı bir an koptu ama işlemin kaydedildi.'); }
     else try { rebase(await call({ type: 'load' })); } catch { /* bağlantı yok */ }
     hooks.paint();
     if (last.res) err ? last.rej(err) : last.res(o.events); else if (err) hooks.fail(err);

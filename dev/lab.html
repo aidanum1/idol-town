@@ -1,12 +1,139 @@
-<!doctype html><meta charset="utf-8"><title>Model lab</title><style>body{margin:0;background:#cfeaf8;display:grid;grid-template-columns:repeat(6,1fr);font:12px sans-serif;text-align:center}img{width:100%;display:block}</style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<!doctype html>
+<meta charset="utf-8" />
+<title>Model lab</title>
+<style>
+  body {
+    margin: 0;
+    background: #cfeaf8;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    font: 12px sans-serif;
+    text-align: center;
+  }
+  img {
+    width: 100%;
+    display: block;
+  }
+</style>
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+</script>
 <script type="module">
-import '../js/scene3d.js';import {IDOLS} from '../js/data.js';
-import {lookOf} from '../js/looks.js';import {chibi} from '../js/chibi.js';
-const p=new URLSearchParams(location.search).get('p')||'i';
-const seen={};for(const m of Object.values(IDOLS))seen[lookOf(m.key).style]??=m.key;
-if(p==='all'){let n=0,bad=[];const t=performance.now();for(const k of Object.keys(IDOLS))for(let r=0;r<4;r++){try{const g=chibi(k,r,{low:true});g.traverse(x=>{const a=x.geometry?.attributes.position?.array;if(a)for(let i=0;i<a.length;i+=7)if(!Number.isFinite(a[i])){bad.push(k+r+' NaN');break}});n++}catch(e){bad.push(k+r+' '+e.message)}}document.body.textContent=JSON.stringify({n,ms:Math.round(performance.now()-t),bad:[...new Set(bad)].slice(0,20)})}
-if(p.startsWith('turn:')){const T=await import('three'),{animate}=await import('../js/models.js');const [,k,r]=p.split(':');const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(420,440);const s=new T.Scene();s.background=new T.Color('#cfeaf8');s.add(new T.HemisphereLight('#fff','#b9c6ea',1.55));const d=new T.DirectionalLight('#fff1d6',2.05);d.position.set(16,30,20);s.add(d);const c=new T.PerspectiveCamera(24,420/440,.1,99);c.position.set(0,2.3,9.4);c.lookAt(0,1.72,0);document.body.style.gridTemplateColumns='repeat(4,1fr)';let n=0;for(const kk of k.split(','))for(const a of [0,.75,1.57,3.14]){const g=chibi(kk,+(r||0));animate(g,0,'idle');g.rotation.y=a;s.add(g);R.render(s,c);s.remove(g);const i=new Image();i.src=R.domElement.toDataURL();document.body.append(i)}}
-const ids=p.startsWith('turn:')?[]:p==='all'?[]:!p.startsWith('c:')&&p.includes('.')?p.split(',').flatMap(x=>[0,1,2,3].map(r=>'i|'+x+'|'+r)):p==='i'?Object.values(seen).map((k,n)=>`i|${k}|${n%4}`):p.startsWith('c:')?p.slice(2).split(',').map(x=>'i|'+x):p==='r'?['bts.v','aespa.karina','twice.sana'].flatMap(k=>[0,1,2,3].map(r=>`i|${k}|${r}`)):['dorm|1','dorm|4','snack|3','hatch|1','stage|3','studio|2','shop|2','park|1'].map(x=>'b|'+x).concat(['caylak','sahne','gen3','gen4','gen5','kristal','fandom','proje'].map(e=>'e|'+e));
-document.body.insertAdjacentHTML('beforeend',ids.map(i=>`<div><img data-th="${i}" width=220 height=260>${i}</div>`).join(''));
+  import { drop } from '../js/models.js';
+  import { frameFigure } from '../js/scene3d.js';
+  import { IDOLS } from '../js/data.js';
+  import { lookOf } from '../js/looks.js';
+  import { idolFigure } from '../js/shoujo.js';
+  import { townIdol } from '../js/hafif.js';
+    import { loadFabrics } from '../js/textiles.js';
+    await loadFabrics();
+  const p = new URLSearchParams(location.search).get('p') || 'i';
+  const seen = {};
+  for (const m of Object.values(IDOLS)) seen[lookOf(m.key).style] ??= m.key;
+  if (p === 'all') {
+    let n = 0,
+      dancers = 0,
+      bad = [];
+    const t = performance.now();
+    function check(g) {
+      const seen = new Set();
+      try {
+        g.updateMatrixWorld();
+        g.traverse((o) => {
+          if (!o.matrixWorld.elements.every(Number.isFinite)) throw Error('matris');
+          if (!o.geometry || seen.has(o.geometry)) return;
+          seen.add(o.geometry);
+          for (const [k, attr] of Object.entries(o.geometry.attributes)) {
+            const a = attr.array;
+            for (let j = 0; j < a.length; j++) if (!Number.isFinite(a[j])) throw Error(k);
+          }
+        });
+      } finally {
+        drop(g);
+      }
+    }
+    for (const k of Object.keys(IDOLS))
+      for (let r = 0; r < 4; r++) {
+        try {
+          check(idolFigure(k, r));
+          n++;
+        } catch (e) {
+          bad.push(k + ' ' + r + ' ' + e.message);
+        }
+        if (n % 24 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+    for (const k of Object.keys(IDOLS).filter((_, i) => i % 9 === 0))
+      for (let r = 0; r < 4; r++) {
+        try {
+          check(townIdol(k, r));
+          dancers++;
+        } catch (e) {
+          bad.push('kasaba ' + k + ' ' + r + ' ' + e.message);
+        }
+        if (dancers % 12 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+    document.body.textContent = JSON.stringify({
+      n,
+      dancers,
+      ms: Math.round(performance.now() - t),
+      bad: [...new Set(bad)].slice(0, 20),
+    });
+  }
+  if (p.startsWith('turn:')) {
+    const T = await import('three');
+    const [, k, r] = p.split(':');
+    const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    R.setSize(420, 440);
+    const s = new T.Scene();
+    s.background = new T.Color('#cfeaf8');
+    s.add(new T.HemisphereLight('#fff', '#b9c6ea', 1.55));
+    const d = new T.DirectionalLight('#fff1d6', 2.05);
+    d.position.set(16, 30, 20);
+    s.add(d);
+    const c = new T.PerspectiveCamera(24, 420 / 440, 0.1, 99);
+    c.position.set(0, 2.3, 9.4);
+    c.lookAt(0, 1.72, 0);
+    document.body.style.gridTemplateColumns = 'repeat(4,1fr)';
+    for (const kk of k.split(','))
+      for (const a of [0, 0.75, 1.57, 3.14]) {
+        const g = idolFigure(kk, +(r || 0));
+        frameFigure(c, g, -a, false);
+        if (location.search.includes('&face')) {
+          const h = g.userData.height;
+          c.position.set(Math.sin(a) * 2.28, h * 0.924, Math.cos(a) * 2.28);
+          c.lookAt(0, h * 0.914, 0);
+        }
+        s.add(g);
+        R.render(s, c);
+        s.remove(g);
+        drop(g);
+        const i = new Image();
+        i.src = R.domElement.toDataURL();
+        document.body.append(i);
+      }
+  }
+  const ids = p.startsWith('turn:')
+    ? []
+    : p === 'all'
+      ? []
+      : !p.startsWith('c:') && p.includes('.')
+        ? p.split(',').flatMap((x) => [0, 1, 2, 3].map((r) => 'i|' + x + '|' + r))
+        : p === 'i'
+          ? Object.values(seen).map((k, n) => `i|${k}|${n % 4}`)
+          : p.startsWith('c:')
+            ? p
+                .slice(2)
+                .split(',')
+                .map((x) => 'i|' + x)
+            : p === 'r'
+              ? ['bts.v', 'aespa.karina', 'twice.sana'].flatMap((k) => [0, 1, 2, 3].map((r) => `i|${k}|${r}`))
+              : ['dorm|1', 'dorm|4', 'snack|3', 'hatch|1', 'stage|3', 'studio|2', 'shop|2', 'park|1']
+                  .map((x) => 'b|' + x)
+                  .concat(['caylak', 'sahne', 'gen3', 'gen4', 'gen5', 'kristal', 'fandom', 'proje'].map((e) => 'e|' + e));
+  document.body.insertAdjacentHTML('beforeend', ids.map((i) => `<div><img data-th="${i}" style="height:auto">${i}</div>`).join(''));
 </script>

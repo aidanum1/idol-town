@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Efekt denetimi</title>
+<!-- Dönen efektler: ?p=anahtar|sürüm,...&t=saniye,...&n=sütun -->
+<style>
+  body { margin: 0; background: #cfeaf8; display: grid; font: 11px sans-serif; text-align: center; }
+  img { width: 100%; display: block; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+<script type="module">
+  const q = new URLSearchParams(location.search);
+  for (const f of ['isik', 'kafa', 'govde', 'looks', 'faces', 'signature', 'portrait', 'coiffure', 'textiles', 'tailoring', 'shoujo', 'wardrobe', 'models', 'aura'])
+    await fetch(`../js/${f}.js`, { cache: 'reload' });
+  const T = await import('three'),
+    { idolFigure } = await import('../js/shoujo.js'),
+    { drop } = await import('../js/models.js'),
+    { loadFabrics } = await import('../js/textiles.js');
+  const { aura, dropAura } = await import('../js/aura.js');
+  await loadFabrics();
+  const R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  R.setSize(400, 560);
+  const c = new T.PerspectiveCamera(20, 400 / 560, 0.1, 100);
+  document.body.style.gridTemplateColumns = `repeat(${q.get('n') ?? 2}, 1fr)`;
+  for (const id of q.get('p').split(','))
+    for (const t of (q.get('t') ?? '3').split(',')) {
+      const [k, r] = id.split('|'),
+        o = idolFigure(k, +(r ?? 0)),
+        s = new T.Scene(),
+        h = o.userData.height,
+        d = (h * 1.32) / (2 * Math.tan(T.MathUtils.degToRad(10))),
+        fx = aura(k, +(r ?? 0), h);
+      fx.tick(+t);
+      s.add(new T.HemisphereLight('#fff', '#b9c6ea', 1.55), o, fx);
+      c.position.set(d * 0.19, h * 0.72, d);
+      c.lookAt(0, h * 0.5, 0);
+      R.render(s, c);
+      const box = document.createElement('div'),
+        im = new Image();
+      im.src = R.domElement.toDataURL();
+      box.append(im, id);
+      document.body.append(box);
+      drop(o);
+      dropAura(fx);
+    }
+  document.title = 'bitti';
+</script>

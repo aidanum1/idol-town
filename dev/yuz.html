@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Yüz denetimi</title>
+<!-- Büyük boy yüzler: ?p=anahtar|sürüm,...&a=açı&n=sütun -->
+<style>
+  body { margin: 0; background: #cfeaf8; display: grid; font: 11px sans-serif; text-align: center; }
+  img { width: 100%; display: block; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+<script type="module">
+  const q = new URLSearchParams(location.search);
+  for (const f of ['isik', 'kafa', 'govde', 'looks', 'faces', 'signature', 'portrait', 'coiffure', 'textiles', 'tailoring', 'shoujo', 'wardrobe'])
+    await fetch(`../js/${f}.js`, { cache: 'reload' });
+  const T = await import('three'),
+    { idolFigure } = await import('../js/shoujo.js'),
+    { drop } = await import('../js/models.js'),
+    { loadFabrics } = await import('../js/textiles.js');
+  await loadFabrics();
+  const R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  R.setSize(560, 600);
+  const c = new T.PerspectiveCamera(20, 560 / 600, 0.1, 100);
+  document.body.style.gridTemplateColumns = `repeat(${q.get('n') ?? 2}, 1fr)`;
+  for (const id of q.get('p').split(','))
+    for (const a of (q.get('a') ?? '-0.21').split(',')) {
+      const [k, r] = id.split('|'),
+        o = idolFigure(k, +(r ?? 0)),
+        s = new T.Scene(),
+        y = o.userData.height * 0.905,
+        d = (o.userData.height * 0.2) / (2 * Math.tan(T.MathUtils.degToRad(10)));
+      s.add(new T.HemisphereLight('#fff', '#b9c6ea', 1.55), o);
+      c.position.set(-Math.sin(+a) * d, y + 0.02, Math.cos(+a) * d);
+      c.lookAt(0, y, 0);
+      R.render(s, c);
+      const box = document.createElement('div'),
+        im = new Image();
+      im.src = R.domElement.toDataURL();
+      box.append(im, id);
+      document.body.append(box);
+      drop(o);
+    }
+  document.title = 'bitti';
+</script>

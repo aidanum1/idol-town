@@ -126,6 +126,8 @@ const L = {
   'exo.kai': 'comma k cat lens:brown lip:nude pal:#26262f,#b98f55,#f3ede1 fit:knit/leather/hanbok/suit',
   'bigbang.gdragon': 'wolf o tip:y cat lens:gray sh:gold lip:rose acc:ribbon pal:#e8c33a,#1f1f28,#e3567a fit:denim/leather/hanbok/royal',
   'shinee.taemin': 'longm s cat lens:gray sh:silver lip:rose pal:#cfd3e8,#24242f,#8f6fd0 fit:knit/leather/hanbok/royal',
+  'shinee.jonghyun': 'updo y root:d round lens:brown lip:rose acc:earring pal:#5fc3bb,#fdf6e6,#26324f fit:knit/denim/leather/suit',
+  'astro.moonbin': 'part k in:u cat lens:gray lip:rose pal:#6f7fd6,#f4f1ff,#23233a fit:hoodie/varsity/hanbok/royal',
   'mamamoo.hwasa': 'wavy k cat lens:brown sh:brown lip:red pal:#7c2a3d,#f3dfc9,#26242d fit:denim/leather/hanbok/gown',
   'snsd.taeyeon': 'long y soft lens:blue sh:silver lip:rose pal:#c7b6ee,#ffffff,#f2a7bf fit:knit/blazer/dress/gown',
   'snsd.yoona': 'wavy d round lens:brown sh:peach lip:coral pal:#8fcf9f,#ffffff,#f0b95a fit:denim/sailor/dress/gown',
@@ -172,12 +174,12 @@ const hash = (s) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777
 const pick = (a, n) => a[(n >>> 0) % a.length];
 const parse = (t) => { const o = {}; for (const x of t) { const [a, b] = x.split(':'); o[a] = b ?? 1; } return o; };
 /** Herkesi bir kez dağıtır: grupta aynı saç, kadroda aynı saç+renk+efekt birleşimi en aza iner. */
-const LATE = new Set(['lngshot']); // sonradan eklenen, elle tasarlanan gruplar: eski idollerin saçını değiştirmesin
+const LATE = new Set(['lngshot', 'shinee.jonghyun', 'astro.moonbin']); // sonradan eklenen, elle tasarlanan gruplar: eski idollerin saçını değiştirmesin
 let ALL;
 function build() {
   const out = {}, used = {}, bump = (k) => { used[k] = (used[k] ?? 0) + 1; }, n = (k) => used[k] ?? 0;
   const mark = (g, o) => { const fx = ['half', 'hl', 'in', 'tip', 'root', 'st', 'bang'].map((k) => o[k] ?? '').join(); bump(`${o.style}${o.color}${fx}`); bump(`${o.style}${o.color}`); bump(g + o.style); bump(g + '#' + o.color); };
-  for (const k in IDOLS) if (L[k] || X[k]) { const t = L[k]?.split(' ') ?? [], x = X[k]?.split(' '), o = parse(t.slice(2)); if (x) for (const q of ['tip', 'st', 'in']) delete o[q]; Object.assign(o, x && parse(x.slice(2)), { style: (x ?? t)[0], color: (x ?? t)[1], cur: !!L[k] }); out[k] = o; if (!LATE.has(IDOLS[k].group)) mark(IDOLS[k].group, o); }
+  for (const k in IDOLS) if (L[k] || X[k]) { const t = L[k]?.split(' ') ?? [], x = X[k]?.split(' '), o = parse(t.slice(2)); if (x) for (const q of ['tip', 'st', 'in']) delete o[q]; Object.assign(o, x && parse(x.slice(2)), { style: (x ?? t)[0], color: (x ?? t)[1], cur: !!L[k] }); out[k] = o; if (!LATE.has(IDOLS[k].group) && !LATE.has(k)) mark(IDOLS[k].group, o); }
   for (const k in IDOLS) { if (out[k]) continue; const m = IDOLS[k], h = hash(k), S = STY['abcdef'.includes(m.style) ? 'f' : 'm'], fem = S === STY.f; let best, bs = 1e9;
     S.forEach((style, i) => { [m.hair, m.hair, m.hair, ...'kdblyapru'].forEach((color, j) => { [{}, { hl: 'y' }, { in: 'pvur'[(h >>> 3) % 4] }, { tip: 'pgvo'[(h >>> 5) % 4] }, { half: 'wrk'[(h >>> 7) % 3] }, { root: 'k' }, { bang: 'side' }, { bang: 'full' }].forEach((e, f) => {
       if (Object.values(e)[0] === color || (e.root && 'kd'.includes(color)) || (e.bang && !fem) || (e.bang && ['bob', 'hime', 'slick', 'side'].includes(style))) return;
@@ -188,6 +190,9 @@ function build() {
 }
 const tint = (hex, h) => { const n = parseInt(hex.slice(1), 16), f = 1 + (((h >>> 8) % 21) - 10) / 110, w = (((h >>> 14) % 13) - 6) * 1.2; return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((v, i) => Math.max(0, Math.min(255, Math.round(v * f + (i === 0 ? w : i === 2 ? -w : 0)))).toString(16).padStart(2, '0')).join(''); };
 const memo = {};
+// Buğday tenli idoller. Listede olmayanlar açık tenlidir, ten rastgele seçilmez.
+const WARM = new Set(('exo.kai mamamoo.hwasa seventeen.mingyu nct127.haechan nctdream.haechan nct127.johnny snsd.yuri snsd.hyoyeon ' +
+  'bigbang.taeyang monstax.shownu kiof.natty katseye.daniela katseye.sophia ateez.san bts.rm').split(' '));
 export function lookOf(key) {
   if (memo[key]) return memo[key];
   const m = IDOLS[key], h = hash(key), fem = 'abcdef'.includes(m.style), S = fem ? 'f' : 'm', o = (ALL ??= build())[key], g = GROUP[m.group], no = g.members.findIndex((x) => x.key === key), gh = hash(m.group);
@@ -197,7 +202,7 @@ export function lookOf(key) {
   return (memo[key] = {
     fem, seed: h, no: no + 1, style: o.style, hair: tint(COLORS[o.color], h), tip: COLORS[o.tip], streak: COLORS[o.st], half: COLORS[o.half], hl: COLORS[o.hl], inner: COLORS[o.in], root: COLORS[o.root], bang: o.bang, sig: [o.style, o.color, ...['half', 'hl', 'in', 'tip', 'root', 'st', 'bang'].map((k) => o[k] ?? '')].join('|'),
     eye: o.cat ? (h & 8 ? 'cat' : 'sharp') : o.soft ? (h & 8 ? 'soft' : 'sleepy') : o.round ? 'round' : pick(['round', 'cat', 'soft', 'sharp', 'sleepy'], h >>> 4), lens: o.lens ?? pick(['brown', 'brown', 'hazel', 'gray'], h >>> 7),
-    shadow: o.sh ?? (fem ? pick(['pink', 'peach', 'gold', 'brown', 'violet'], h >>> 9) : null), lip: o.lip ?? pick(['coral', 'rose', 'nude'], h >>> 11), skin: o.skin ?? pick(['fair', 'fair', 'warm'], h >>> 13),
+    shadow: o.sh ?? (fem ? pick(['pink', 'peach', 'gold', 'brown', 'violet'], h >>> 9) : null), lip: o.lip ?? pick(['coral', 'rose', 'nude'], h >>> 11), skin: o.skin ?? (WARM.has(key) ? 'warm' : 'fair'),
     face: { s: r(1, 0.92, 1.1), gap: r(4, 0.335, 0.385), y: r(7, -0.025, 0.02), m: r(10, -0.02, 0.025), brow: (h >>> 12) % 4, bw: r(2, 0.75, 1.3), lid: (h >>> 16) % 3 > 0, w: r(5, 0.965, 1.035), blush: pick(['#ff6f7d', '#ff8a5c', '#f57bb0'], h >>> 18) }, tall: o.tall ? 1.06 : r(3, 0.95, 1.05),
     freckle: o.freckle ?? (!o.cur && h % 17 === 0), mole: o.mole ?? (!o.cur && h % 7 === 0), dimple: o.dimple, gem: o.gem, stars: o.stars, acc: o.acc ?? (o.cur ? null : ACC[S][(gh + no * 5) % ACC[S].length]), pal, fit, mouth: (h >>> 6) % 4,
   });

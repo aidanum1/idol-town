@@ -35,18 +35,20 @@ export function mesh(parts, mat = toon, shadow = true) {
   const g = mergeGeometries(parts); parts.forEach((x) => x.dispose());
   const m = new THREE.Mesh(g, mat); m.castShadow = shadow; m.receiveShadow = shadow; return m;
 }
-export const drop = (o) => o?.traverse((x) => { x.geometry?.dispose(); if (x.userData.own) { x.material.map.dispose(); x.material.dispose(); } });
+export const drop = (o) => o?.traverse((x) => { x.geometry?.dispose(); if (x.userData.shader) x.material.dispose(); if (x.userData.own) { x.material.map.dispose(); x.material.dispose(); } });
 const SKIN = '#ffd9bf', GOLD = '#ffc928';
 
 /* ---------- hareket ---------- */
 /** mod: 'walk' | 'dance' | 'idle' */
 export function animate(g, t, mode) {
   const { aL, aR, lL, lR, body, head, seed, rest: A } = g.userData, x = t + seed;
-  head.rotation.set(0, 0, 0); head.position.set(0, 0, 0); const nod = (z, y = 0) => { head.rotation.z = z; head.position.set(z * 1.5, y, 0); };
-  if (mode === 'walk') { const s = Math.sin(x * 8) * 0.6; lL.rotation.x = s; lR.rotation.x = -s; aL.rotation.set(-s, 0, -A); aR.rotation.set(s, 0, A); nod(Math.sin(x * 4) * 0.05); body.rotation.z = Math.sin(x * 8) * 0.035; body.position.y = Math.abs(Math.sin(x * 8)) * 0.07; }
+  head.rotation.set(0, 0, 0); body.rotation.set(0, 0, 0); body.position.y = 0;
+  lL.rotation.set(0, 0, 0); lR.rotation.set(0, 0, 0);
+  const nod = z => { head.rotation.z = z; };
+  if (mode === 'walk') { const s = Math.sin(x * 8) * 0.37; lL.rotation.x = s; lR.rotation.x = -s; aL.rotation.set(-s, 0, -A); aR.rotation.set(s, 0, A); nod(Math.sin(x * 4) * 0.05); body.rotation.z = Math.sin(x * 8) * 0.035; body.position.y = Math.abs(Math.sin(x * 8)) * 0.16; }
   else if (mode === 'dance') {
     const n = g.userData.move ?? Math.floor(x / 3.2) % 5, p = Math.sin(x * 6), q = Math.sin(x * 12); g.userData.turn = 0;
-    lL.rotation.set(p > 0 ? -p * 0.55 : 0, 0, 0); lR.rotation.set(p < 0 ? p * 0.55 : 0, 0, 0); body.rotation.set(0, 0, p * 0.1); body.position.y = Math.abs(p) * 0.12; nod(-p * 0.09, Math.abs(q) * 0.02);
+    lL.rotation.set(p > 0 ? -p * 0.55 : 0, 0, 0); lR.rotation.set(p < 0 ? p * 0.55 : 0, 0, 0); body.rotation.set(0, 0, p * 0.1); body.position.y = Math.abs(p) * 0.12; nod(-p * 0.09);
     if (n === 0) { aL.rotation.set(0, 0, -2.5 + p * 0.4); aR.rotation.set(0, 0, 2.5 + p * 0.4); } // iki kol havada
     else if (n === 1) { aL.rotation.set(-1.5 + q * 0.3, 0, 0.3); aR.rotation.set(-1.5 - q * 0.3, 0, -0.3); body.rotation.y = p * 0.3; } // yumruk sallama
     else if (n === 2) { aL.rotation.set(0, 0, -2.75); aR.rotation.set(0, 0, 2.75); aL.rotation.x = aR.rotation.x = -0.25; body.position.y = Math.abs(q) * 0.16; body.rotation.z = p * 0.17; } // büyük kalp

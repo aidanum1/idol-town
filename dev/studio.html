@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="tr">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Idol Town · Stil stüdyosu</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #fff9f8;
+      color: #36263e;
+      font:
+        15px/1.4 'Segoe UI',
+        sans-serif;
+    }
+    main {
+      max-width: 1320px;
+      margin: auto;
+      padding: 24px 4vw;
+    }
+    header,
+    footer,
+    nav,
+    aside,
+    figcaption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header {
+      margin-bottom: 20px;
+    }
+    nav {
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    h1 {
+      font:
+        italic 36px Georgia,
+        serif;
+      margin: 0;
+      letter-spacing: -1.3px;
+    }
+    strong {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.29em;
+      color: #93526e;
+      margin: 0 0 3px 2px;
+    }
+    button,
+    select {
+      font:
+        600 14px 'Segoe UI',
+        sans-serif;
+      color: inherit;
+      background: #fffcfb;
+      border: 1px solid #dfd1d4;
+      border-radius: 30px;
+      padding: 10px 17px;
+      cursor: pointer;
+      max-width: 100%;
+    }
+    button[aria-pressed='true'] {
+      background: #483149;
+      color: white;
+      border-color: #483149;
+    }
+    button:hover,
+    select:hover {
+      border-color: #93526e;
+    }
+    section {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    figure {
+      margin: 0;
+      position: relative;
+      overflow: hidden;
+      border-radius: 28px;
+      background: radial-gradient(ellipse at 38% 46%, #fffdf1 0%, #ffefee 43%, #f5ccdf 78%, #ebc2dc 100%);
+    }
+    figure + figure {
+      background: radial-gradient(ellipse at 60% 46%, #fffbef, #f1eaf9 42%, #d6d4f2 78%, #cecbf0);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: clamp(420px, 60svh, 860px);
+      cursor: grab;
+      touch-action: pan-y;
+      position: relative;
+    }
+    canvas:active {
+      cursor: grabbing;
+    }
+    select {
+      width: 100%;
+      position: relative;
+      z-index: 1;
+      background: #fffcf9eb;
+      border-color: #fff8;
+      min-width: 0;
+      text-overflow: ellipsis;
+    }
+    aside {
+      padding: 17px 19px 0;
+    }
+    aside button {
+      padding: 9px 14px;
+      border: none;
+      background: #ffffffa8;
+    }
+    figcaption {
+      position: relative;
+      width: 100%;
+      padding: 8px 24px 14px;
+      color: #412941;
+      background: #fff9f9a6;
+      pointer-events: none;
+    }
+    em {
+      font:
+        italic 29px Georgia,
+        serif;
+    }
+    small {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    footer {
+      color: #806478;
+      margin: 15px 0;
+      flex-wrap: wrap;
+    }
+    i {
+      position: absolute;
+      pointer-events: none;
+      color: white;
+      line-height: 1;
+    }
+    .duet aside {
+      display: none;
+    }
+    .duet canvas {
+      height: clamp(450px, 68svh, 920px);
+    }
+    @media (max-width: 850px) {
+      header,
+      footer {
+        flex-direction: column;
+      }
+      header {
+        text-align: center;
+      }
+      main {
+        padding: 16px 10px;
+      }
+      section {
+        gap: 7px;
+      }
+      button,
+      select {
+        padding: 8px;
+        font-size: 12px;
+      }
+      figure {
+        border-radius: 14px;
+      }
+      aside {
+        padding: 8px;
+        gap: 3px;
+      }
+      aside button {
+        display: none;
+      }
+      figcaption {
+        flex-direction: column;
+        gap: 2px;
+        padding: 8px 4px 8px;
+        text-align: center;
+      }
+      em {
+        font-size: 21px;
+      }
+      small {
+        font-size: 11px;
+      }
+      canvas,
+      .duet canvas {
+        height: clamp(245px, 66vw, 520px);
+      }
+      h1 {
+        font-size: 27px;
+      }
+      footer {
+        font-size: 12px;
+      }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <main>
+    <header>
+      <div>
+        <strong>✦ IDOL TOWN</strong>
+        <h1>Stil stüdyosu</h1>
+      </div>
+      <nav id="rarity" aria-label="Nadirlik"></nav>
+    </header>
+    <section aria-label="3B figürler"></section>
+    <footer>
+      <nav id="zoom" aria-label="Kadraj"></nav>
+      <span>Farklı açılardan görmek için figürü sağa sola sürükle.</span> <button id="reset">Açıyı sıfırla</button>
+    </footer>
+  </main>
+  <script type="module">
+    import * as T from 'three';
+    import { GROUPS, IDOLS, RAR, GROUP } from '../js/data.js';
+    import { wardrobe, COLLECTIONS } from '../js/wardrobe.js';
+    import { idolFigure } from '../js/shoujo.js';
+    import { loadFabrics } from '../js/textiles.js';
+    await loadFabrics();
+    import { drop } from '../js/models.js';
+    import { webgl } from '../js/scene3d.js';
+    const $ = (q) => document.querySelector(q);
+    const params = new URLSearchParams(location.search);
+    const duet = params.has('duet');
+    if (duet) {
+      document.body.classList.add('duet');
+      document.title = 'Karina & Jungkook · Idol Town';
+      $('h1').textContent = 'Karina & Jungkook';
+    }
+    const choices = Object.keys(COLLECTIONS);
+    let tier = Number(params.get('r') ?? (duet ? 0 : 3)),
+      zoom = Number(params.get('z') ?? 0);
+    if (!RAR[tier]) tier = 3;
+    if (![0, 1, 2, 3, 4].includes(zoom)) zoom = 0;
+    const slots = [];
+    if (!webgl) {
+      $('section').textContent = '3B stüdyo için WebGL 2 destekli bir tarayıcı gerekiyor.';
+      throw Error('WebGL 2');
+    }
+    const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(duet ? 2 : Math.min(2, Math.max(1.5, devicePixelRatio)));
+    const camera = new T.PerspectiveCamera(23, 1, 0.05, 100),
+      scene = new T.Scene();
+    function draw(slot) {
+      const { canvas, model, angle } = slot,
+        w = canvas.clientWidth,
+        h = canvas.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      canvas.width = renderer.domElement.width;
+      canvas.height = renderer.domElement.height;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      const H = model.userData.height,
+        y = H * [duet ? 0.859 : 0.879, 0.733, 0.497, 0.905, 0.709][zoom];
+      const span =
+        H *
+        Math.max([duet ? 0.349 : 0.311, 0.609, 1.166, 0.237, 0.265][zoom], [0.231, 0.382, 0.445, 0.191, 0.278][zoom] / camera.aspect);
+      const dist = span / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
+      camera.position.set(-dist * Math.sin(angle), y + (zoom === 4 ? 0.012 : 0.045) * H, dist * Math.cos(angle));
+      camera.lookAt(0, y, 0);
+      scene.add(model);
+      renderer.render(scene, camera);
+      scene.remove(model);
+      canvas.getContext('2d').drawImage(renderer.domElement, 0, 0);
+    }
+    function update(slot) {
+      const key = slot.select.value;
+      if (slot.model) drop(slot.model);
+      slot.model = idolFigure(key, tier);
+      slot.caption.firstElementChild.textContent = IDOLS[key].name;
+      slot.caption.lastElementChild.textContent = wardrobe(key, tier).title ?? RAR[tier].n;
+      slot.canvas.setAttribute('aria-label', IDOLS[key].name + ' · ' + RAR[tier].n);
+      draw(slot);
+    }
+    function panel(key, index) {
+      const el = document.createElement('figure');
+      el.innerHTML =
+        '<aside><select aria-label="İdol ' +
+        (index + 1) +
+        '"></select><button aria-label="Sonraki idol">→</button></aside><canvas tabindex="0"></canvas><figcaption><em></em><small></small></figcaption>';
+      const select = el.querySelector('select'),
+        canvas = el.querySelector('canvas');
+      for (const group of [{ name: 'Özel koleksiyon', members: choices.map((k) => IDOLS[k]) }, ...GROUPS]) {
+        const opt = document.createElement('optgroup');
+        opt.label = group.name;
+        select.add(opt);
+        for (const m of group.members) opt.append(new Option(GROUP[m.group].name + ' · ' + m.name, m.key));
+      }
+      select.value = key;
+      for (let i = 0; i < 46; i++) {
+        const star = document.createElement('i');
+        star.style.cssText =
+          'top:' +
+          (((i * 37 + 12) % 87) + 9) +
+          '%;left:' +
+          ((i * 53 + 3) % 97) +
+          '%;opacity:' +
+          ((i % 4) + 1) * 0.19 +
+          ';font-size:' +
+          ((i % 7) * 3 + 8) +
+          'px';
+        star.textContent = i % 3 ? '✦' : '●';
+        if (i % 3 === 0) star.style.filter = 'blur(5px)';
+        el.prepend(star);
+      }
+      $('section').append(el);
+      const slot = {
+        canvas,
+        select,
+        caption: el.querySelector('figcaption'),
+        angle: duet ? (index ? -0.237 : 0.236) : index ? 0.263 : -0.32,
+      };
+      slots.push(slot);
+      update(slot);
+      select.onchange = () => update(slot);
+      el.querySelector('button').onclick = () => {
+        select.selectedIndex = (select.selectedIndex + 1) % select.options.length;
+        update(slot);
+      };
+      let px = null;
+      canvas.onpointerdown = (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        px = e.clientX;
+      };
+      canvas.onpointermove = (e) => {
+        if (px !== null) {
+          slot.angle += (e.clientX - px) * 0.012;
+          px = e.clientX;
+          draw(slot);
+        }
+      };
+      canvas.onlostpointercapture = () => (px = null);
+      canvas.onkeydown = (e) => {
+        if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          slot.angle += e.key === 'ArrowLeft' ? -0.22 : 0.22;
+          draw(slot);
+        }
+      };
+    }
+    function controls(el, labels, selected, fn) {
+      labels.forEach((label, i) => {
+        const b = document.createElement('button');
+        b.textContent = label;
+        b.setAttribute('aria-pressed', i === selected);
+        b.onclick = () => {
+          for (const child of el.children) child.setAttribute('aria-pressed', child === b);
+          fn(i);
+        };
+        el.append(b);
+      });
+    }
+    panel(duet ? 'aespa.karina' : (IDOLS[params.get('a')]?.key ?? 'aespa.karina'), 0);
+    panel(duet ? 'bts.jungkook' : (IDOLS[params.get('b')]?.key ?? 'bts.jungkook'), 1);
+    controls(
+      $('#rarity'),
+      RAR.map((r) => r.n),
+      tier,
+      (i) => {
+        tier = i;
+        slots.forEach(update);
+      }
+    );
+    controls($('#zoom'), ['Portre', 'Bel planı', 'Tam boy', 'Yüz', 'Kumaş'], zoom, (i) => {
+      zoom = i;
+      slots.forEach(draw);
+    });
+    $('#reset').onclick = () =>
+      slots.forEach((s) => {
+        s.angle = 0;
+        draw(s);
+      });
+    window.onresize = () => slots.forEach(draw);
+  </script>
+</html>

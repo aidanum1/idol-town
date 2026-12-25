@@ -46,7 +46,7 @@ export const GROUPS = [
   G('tvxq', 'TVXQ!', 3, '#c8453f', 'U-Know:od Max:nk'),
   G('suju', 'Super Junior', 3, '#4a74c4', 'Leeteuk:nl Heechul:tk Yesung:nk Shindong:md Eunhyuk:oy Donghae:nb Siwon:ok Ryeowook:ml Kyuhyun:mk'),
   G('bigbang', 'BIGBANG', 3, '#e3b52e', 'G-Dragon:tr Taeyang:ok Daesung:ny'),
-  G('shinee', 'SHINee', 3, '#4fc0b5', 'Onew:mb Key:oy Minho:nk Taemin:ts'),
+  G('shinee', 'SHINee', 3, '#4fc0b5', 'Onew:mb Key:oy Minho:nk Taemin:ts Jonghyun:oy'),
   G('2ne1', '2NE1', 3, '#d8488e', 'CL:ay Bom:br Dara:fk Minzy:cd'),
   G('kara', 'KARA', 3, '#e889ae', 'Gyuri:bd Seungyeon:cb Nicole:do Jiyoung:al Youngji:ck'),
   G('infinite', 'INFINITE', 3, '#b8963e', 'Sunggyu:nb Dongwoo:oo Woohyun:nk Sungyeol:ml Myungsoo:nk Sungjong:nl'),
@@ -58,7 +58,7 @@ export const GROUPS = [
   G('ikon', 'iKON', 3, '#d8523c', 'Jay:nd Song:ok Bobby:or DK:mb Ju-ne:tk Chan:nk'),
   G('gfriend', 'GFRIEND', 3, '#62a9d8', 'Sowon:ak Yerin:bb Eunha:ck Yuju:ad SinB:bk Umji:cd'),
   G('omg', 'OH MY GIRL', 3, '#ee8fa0', 'Hyojung:cb Mimi:eb YooA:al Seunghee:bd Yubin:ak Arin:bl'),
-  G('astro', 'ASTRO', 3, '#8a6fc6', 'MJ:mb Jinjin:od Cha_Eun-woo:nk Yoon_San-ha:nl'),
+  G('astro', 'ASTRO', 3, '#8a6fc6', 'MJ:mb Jinjin:od Cha_Eun-woo:nk Yoon_San-ha:nl Moonbin:nk'),
   G('nct127', 'NCT 127', 3, '#7ebf4a', 'Johnny:nb Taeyong:tp Yuta:tr Doyoung:mk Jaehyun:nl Jungwoo:ny Mark:md Haechan:qb'),
   G('nctdream', 'NCT DREAM', 3, '#8fcc55', 'Mark:md Renjun:nl Jeno:mk Haechan:qb Jaemin:mp Chenle:oy Jisung:nk'),
   G('wayv', 'WayV', 3, '#58a95f', 'Kun:nd Ten:tk WinWin:mb Xiaojun:nk Hendery:qb YangYang:oy'),
@@ -93,39 +93,62 @@ export const IDOL_KEYS = Object.keys(IDOLS);
 
 export const RAR = [
   { n: 'Günlük', c: '#7f8fb0', inc: 12, max: 10 },
-  { n: 'Sahne', c: '#1fa67f', inc: 25, max: 15 },
-  { n: 'Comeback', c: '#e8612c', inc: 55, max: 20 },
-  { n: 'Ödül Gecesi', c: '#d69a00', inc: 130, max: 30 },
+  { n: 'Sahne', c: '#1fa67f', inc: 22, max: 15 },
+  { n: 'Comeback', c: '#e8612c', inc: 40, max: 20 },
+  { n: 'Ödül Gecesi', c: '#d69a00', inc: 75, max: 30 },
 ];
 
 const S = 1000, M = 60 * S, H = 60 * M;
 export const EGGS = {
-  caylak: { n: 'Çaylak Yumurtası', d: 'Bütün idoller çıkabilir. Hızlı açılır.', coins: 400, time: 20 * S, odds: [80, 17, 3, 0], c: ['#fff', '#7ecbef'] },
-  sahne: { n: 'Sahne Yumurtası', d: 'Sahne ve Comeback versiyonu şansı yüksek.', coins: 2500, time: 5 * M, odds: [50, 35, 13, 2], c: ['#ffe07a', '#ff7a59'] },
-  gen3: { n: '2. ve 3. Nesil Yumurtası', d: "Super Junior'dan BLACKPINK'e.", coins: 5000, time: 10 * M, odds: [45, 37, 15, 3], gen: 3, c: ['#ffc6d4', '#c43d64'] },
-  gen4: { n: '4. Nesil Yumurtası', d: "Stray Kids'ten NewJeans'e.", coins: 5000, time: 10 * M, odds: [45, 37, 15, 3], gen: 4, c: ['#bfe3ff', '#3f66cf'] },
-  gen5: { n: '5. Nesil Yumurtası', d: "BABYMONSTER'dan CORTIS'e.", coins: 5000, time: 10 * M, odds: [45, 37, 15, 3], gen: 5, c: ['#d6f5e3', '#24a37d'] },
+  caylak: { n: 'Çaylak Yumurtası', d: 'Bütün idoller çıkabilir. Hızlı açılır.', coins: 450, time: 20 * S, odds: [80, 17, 3, 0], c: ['#fff', '#7ecbef'] },
+  sahne: { n: 'Sahne Yumurtası', d: 'Sahne ve Comeback versiyonu şansı yüksek.', coins: 3500, time: 5 * M, odds: [50, 35, 13, 2], c: ['#ffe07a', '#ff7a59'] },
+  gen3: { n: '2. ve 3. Nesil Yumurtası', d: "Super Junior'dan BLACKPINK'e.", coins: 9000, time: 10 * M, odds: [45, 37, 15, 3], gen: 3, c: ['#ffc6d4', '#c43d64'] },
+  gen4: { n: '4. Nesil Yumurtası', d: "Stray Kids'ten NewJeans'e.", coins: 9000, time: 10 * M, odds: [45, 37, 15, 3], gen: 4, c: ['#bfe3ff', '#3f66cf'] },
+  gen5: { n: '5. Nesil Yumurtası', d: "BABYMONSTER'dan CORTIS'e.", coins: 9000, time: 10 * M, odds: [45, 37, 15, 3], gen: 5, c: ['#d6f5e3', '#24a37d'] },
   kristal: { n: 'Kristal Yumurta', d: 'En az Sahne versiyonu garanti.', stars: 30, time: 15 * M, odds: [0, 55, 35, 10], c: ['#e9f7ff', '#8f7bea'] },
   fandom: { n: 'Fandom Yumurtası', d: 'Seçtiğin gruptan bir üye kesin çıkar.', stars: 40, time: 20 * M, odds: [30, 45, 20, 5], pick: true, c: ['#fff1b8', '#ef4f72'] },
   proje: { n: 'Ortak Proje Yumurtası', d: 'Stüdyodaki iki idolün gruplarından biri çıkar.', time: 5 * M, odds: [40, 38, 18, 4], hidden: true, c: ['#dfd2ff', '#ff9d3c'] },
   fest: { n: 'Festival Yumurtası', d: 'Haftalık etkinliğin büyük ödülü. En az Sahne versiyonu garanti.', time: 10 * M, odds: [0, 50, 38, 12], hidden: true, c: ['#fff1b8', '#35b793'] },
-  yayin: { n: 'Yayın Yumurtası', d: 'Kick yayınlarında kazanılır. En az Sahne versiyonu garanti.', time: 5 * M, odds: [0, 60, 32, 8], hidden: true, c: ['#d9ffd0', '#1b2559'] },
+  yayin: { n: 'Özel Yumurta', d: 'En az Sahne versiyonu garanti.', time: 5 * M, odds: [0, 60, 32, 8], hidden: true, c: ['#d9ffd0', '#1b2559'] },
 };
 
 export const BUILD = {
-  dorm: { n: 'Yurt', d: 'İdoller burada kalır ve ışık kazandırır.', cost: 600, grow: 1.7, lv: 1, count: 8, max: 4 },
-  snack: { n: 'Tteok Tezgâhı', d: 'İdollerin seviyesini yükselten tteok üretir.', cost: 400, grow: 2, lv: 1, count: 4, max: 5 },
+  dorm: { n: 'Yurt', d: 'İdoller burada kalır ve ışık kazandırır.', cost: 700, grow: 2.5, lv: 1, count: 8, max: 4 },
+  snack: { n: 'Tteok Tezgâhı', d: 'İdollerin seviyesini yükselten tteok üretir.', cost: 500, grow: 2.4, lv: 1, count: 4, max: 5 },
   hatch: { n: 'Kuluçka Evi', d: 'Yumurtalar burada ısınır.', cost: 0, grow: 1, lv: 1, count: 1, max: 4 },
-  stage: { n: 'Konser Alanı', d: 'Ritim oyununu açar, seviyesi ödülü büyütür.', cost: 900, grow: 1, lv: 2, count: 1, max: 5 },
-  studio: { n: 'Ortak Proje Stüdyosu', d: 'İki idol birlikte çalışır, özel yumurta kazanırsın.', cost: 1800, grow: 1, lv: 3, count: 1, max: 4 },
-  shop: { n: 'Plak Dükkânı', d: 'Her seviyesi bütün ışık gelirini %10 artırır.', cost: 4000, grow: 1, lv: 5, count: 1, max: 5 },
-  park: { n: 'Kiraz Parkı', d: 'Her park bütün ışık gelirini %3 artırır.', cost: 1000, grow: 1.8, lv: 2, count: 4, max: 1 },
+  stage: { n: 'Konser Alanı', d: 'Ritim oyununu açar, seviyesi ödülü büyütür.', cost: 1200, grow: 1, lv: 2, count: 1, max: 5 },
+  studio: { n: 'Ortak Proje Stüdyosu', d: 'İki idol birlikte çalışır, özel yumurta kazanırsın.', cost: 3500, grow: 1, lv: 3, count: 1, max: 4 },
+  shop: { n: 'Plak Dükkânı', d: 'Her seviyesi bütün ışık gelirini %8 artırır.', cost: 12000, grow: 1, lv: 5, count: 1, max: 5 },
+  park: { n: 'Kiraz Parkı', d: 'Her park bütün ışık gelirini %3 artırır.', cost: 4000, grow: 4, lv: 2, count: 4, max: 1 },
 };
 
+/** Köy süslemeleri: kasabada görünür, her seviyesi ışık gelirini %1 artırır. */
+export const DECOR = {
+  fener: { n: 'Fener Yolu', d: 'Meydanı akşamları aydınlatan ipek fenerler.', cost: 3000, lv: 2 },
+  bekci: { n: 'Köy Bekçileri', d: 'Girişi koruyan ahşap jangseung ikilisi.', cost: 8000, lv: 4 },
+  degirmen: { n: 'Su Değirmeni', d: 'Küçük havuzunda durmadan döner.', cost: 25000, lv: 7 },
+  pagoda: { n: 'Taş Pagoda', d: 'Üst üste dizilmiş dilek taşlarıyla.', cost: 60000, lv: 10 },
+  salincak: { n: 'Geune Salıncağı', d: 'Bahar şenliklerinin yüksek salıncağı.', cost: 120000, lv: 13 },
+  can: { n: 'Bronz Çan', d: 'Yeni yılı karşılayan büyük köy çanı.', cost: 300000, lv: 17 },
+  ucurtma: { n: 'Uçurtma Tezgâhı', d: 'Rüzgârda süzülen renkli uçurtmalar.', cost: 750000, lv: 22 },
+  aykapi: { n: 'Ay Kapısı', d: 'Yuvarlak taş kapı, kiraz dallarıyla çevrili.', cost: 2000000, lv: 28 },
+};
+export const DECOR_MAX = 7;
+/** Market rafı. limit: günde kaç kez alınabilir. */
+export const STALL = {
+  tteok: { n: 'Tteok Paketi', d: 'Tezgâhı beklemeden idollerini besle.', coins: 700, get: { snacks: 200 } },
+  sandik: { n: 'Tteok Sandığı', d: 'Kalabalık kadrolar için toptan.', coins: 3600, get: { snacks: 1200 } },
+  yildiz: { n: 'Yıldız Kesesi', d: 'Işığını yıldıza çevir.', coins: 4500, get: { stars: 5 }, limit: 2 },
+  bilet: { n: 'Oyun Bileti', d: 'Bütün mini oyunlara birer hak daha.', coins: 2500, get: {}, ticket: true, limit: 1 },
+};
+/** Ustalık: idolün gelirini kalıcı artıran ışıklı eğitim. */
+export const TRAIN_MAX = 10;
+
+/** pay: ödülün temeli. Oyuncu seviyesi ve idollerin kalitesiyle ölçülü büyür, dakikalık gelirle çarpılmaz. */
 export const TOURS = [
-  { n: 'Sokak gösterisi', time: 5 * M, k: 1.6, stars: 0 },
-  { n: 'Şehir turnesi', time: 1 * H, k: 1.3, stars: 2 },
-  { n: 'Dünya turnesi', time: 8 * H, k: 1, stars: 8 },
+  { n: 'Sokak gösterisi', time: 5 * M, pay: 120, stars: 0, lv: 1 },
+  { n: 'Şehir turnesi', time: 1 * H, pay: 600, stars: 2, lv: 4 },
+  { n: 'Dünya turnesi', time: 8 * H, pay: 2500, stars: 6, lv: 8 },
 ];
 
 export const QUESTS = {
@@ -152,15 +175,25 @@ export const ACHS = [
   ['a12', 'Yol arkadaşı', '10 turne tamamla', 'tours', 10, 20],
   ['a13', 'Oyun salonu', '50 mini oyun oyna', 'games', 50, 25],
   ['a14', 'Sahnenin hâkimi', '15 Sahne Düellosu kazan', 'duels', 15, 25],
-  ['a15', 'Yayın müdavimi', 'Kick yayınlarından 10 ödül topla', 'streams', 10, 25],
+  ['a30', 'Yıldız avcısı', 'Oyun seviyelerinden 60 yıldız topla', 'gstars', 60, 40],
 ].map(([id, n, d, stat, t, stars]) => ({ id, n, d, stat, t, stars }));
 
 export const DAILY = [
   { coins: 500 }, { snacks: 300 }, { stars: 5 }, { coins: 1500 }, { snacks: 800 }, { stars: 10 }, { egg: 'kristal' },
 ];
 
-/** Mini oyunlar: günlük hak sayısı. */
-export const GAMES = { mem: 5, shadow: 8, catch: 5, duel: 5 };
+/** Mini oyunlar. fee ve top 1. seviyenin girişi ve en yüksek ödülü; left günlük hak (konserde tam ödüllü konser sayısı). */
+export const GAME = {
+  concert: { n: 'Konser', fee: 150, top: 700, left: 8 },
+  quiz: { n: 'Fan Quiz', fee: 200, top: 900, left: 2 },
+  mem: { n: 'Kart Eşleştirme', fee: 150, top: 700, left: 4 },
+  catch: { n: 'Işık Yağmuru', fee: 150, top: 650, left: 4 },
+  shadow: { n: 'Gölge Tahmini', fee: 150, top: 700, left: 3 },
+  duel: { n: 'Sahne Düellosu', fee: 150, top: 700, left: 4 },
+};
+export const GAMES = Object.fromEntries(Object.entries(GAME).map(([k, g]) => [k, g.left]));
+/** Her oyunun 20 seviyesi var. Her seviye girişi ve ödülü %20 büyütür. */
+export const LEVELS = 20;
 export const WHEEL = [
   { coins: 300, w: 22 }, { snacks: 200, w: 20 }, { stars: 2, w: 16 }, { coins: 1000, w: 13 }, { egg: 'caylak', w: 12 }, { snacks: 700, w: 9 }, { stars: 8, w: 6 }, { egg: 'kristal', w: 2 },
 ];
